@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="560" viewBox="0 0 800 560">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F5E6D3"/>
+      <stop offset="100%" stop-color="#F9FAFB"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="560" fill="url(#g)"/>
+  <circle cx="670" cy="110" r="95" fill="#B57A4E" opacity="0.14"/>
+  <circle cx="120" cy="450" r="120" fill="#6BAF5D" opacity="0.12"/>
+  <g transform="translate(260,135)">
+    <rect x="0" y="60" width="280" height="175" rx="22" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="3"/>
+    <rect x="28" y="92" width="105" height="44" rx="8" fill="#B57A4E" opacity="0.88"/>
+    <rect x="147" y="92" width="105" height="44" rx="8" fill="#6BAF5D" opacity="0.88"/>
+    <rect x="28" y="148" width="150" height="44" rx="8" fill="#B57A4E" opacity="0.82"/>
+    <rect x="192" y="148" width="60" height="44" rx="8" fill="#A7D8FF" opacity="0.9"/>
+  </g>
+  <text x="400" y="425" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="700" letter-spacing="3" fill="#6B7280">WOOD</text>
+  <text x="400" y="462" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="26" font-weight="700" fill="#1F2937">Reclaimed Burma Teak Timber </text>
+</svg>

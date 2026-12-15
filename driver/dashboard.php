@@ -1,0 +1,141 @@
+<?php
+require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/functions.php';
+
+$user = require_role(['driver', 'admin']);
+$uid = (int)$user['id'];
+$pdo = db();
+
+$dStmt = $pdo->prepare('SELECT * FROM drivers WHERE user_id = ? LIMIT 1');
+$dStmt->execute([$uid]);
+$driver = $dStmt->fetch();
+
+if (!$driver && $user['role'] === 'driver') {
+    set_flash('info', 'Complete your driver & vehicle registration to unlock booking requests.');
+    redirect(BASE_URL . '/driver/register_driver.php');
+}
+
+$driverId = $driver ? (int)$driver['id'] : 0;
+$activeJobs = $driverId ? (int)$pdo->query("SELECT COUNT(*) FROM transport_bookings WHERE driver_id = {$driverId} AND status IN ('Accepted','On the Way')")->fetchColumn() : 0;
+$openRequests = (int)$pdo->query("SELECT COUNT(*) FROM transport_bookings WHERE status = 'Requested' AND (driver_id IS NULL OR driver_id = {$driverId})")->fetchColumn();
+$deliveries = $driver ? (int)$driver['total_deliveries'] : 0;
+$ratingAvg = $driver ? (float)$driver['rating_avg'] : 0.0;
+
+$recentJobs = [];
+if ($driverId) {
+    $jStmt = $pdo->prepare(
+        "SELECT tb.*, u.full_name AS requester_name, u.phone AS requester_phone
+         FROM transport_bookings tb
+         INNER JOIN users u ON u.id = tb.requester_id
+         WHERE tb.driver_id = ? OR (tb.driver_id IS NULL AND tb.status = 'Requested')
+         ORDER BY tb.created_at DESC LIMIT 8"
+    );
+    $jStmt->execute([$driverId]);
+    $recentJobs = $jStmt->fetchAll();
+}
+
+$pageTitle = 'Driver Dashboard — BuildBack';
+$sidebarActive = 'driver_dash';
+require_once __DIR__ . '/../includes/header.php';
+?>
+<div class="bb-container bb-dashboard-wrap">
+  <?php require_once __DIR__ . '/../includes/sidebar.php'; ?>
+  <main style="display:flex;flex-direction:column;gap:22px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+      <div>
+        <span class="eyebrow">Driver Fleet Portal</span>
+        <h1 class="font-display" style="font-size:1.95rem;margin:6px 0 0;">Driver Dashboard</h1>
+      </div>
+      <?php if ($driver): ?>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:0.86rem;font-weight:600;">Availability:</span>
+          <select id="driverAvailSelect" class="form-select" style="width:auto;" onchange="changeDriverAvail(this.value)">
+            <?php foreach (['Available', 'Busy', 'Offline'] as $av): ?>
+              <option value="<?= $av ?>" <?= $driver['availability_status'] === $av ? 'selected' : '' ?>><?= $av ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+      <?php endif; ?>
+    </div>
+
+    <?php if (!$user['driver_verified']): ?>
+      <div class="bb-alert bb-alert-warning">
+        <span>Your driver profile is awaiting verification. Ensure your license &amp; verification documents are uploaded in <a href="<?= BASE_URL ?>/driver/register_driver.php" style="text-decoration:underline;font-weight:700;">Vehicle &amp; License</a>.</span>
+      </div>
+    <?php endif; ?>
+
+    <div class="bb-grid bb-grid-4">
+      <div class="kpi-card"><div class="kpi-label">Open Requests</div><div class="kpi-value" style="color:var(--bb-terracotta);"><?= $openRequests ?></div></div>
+      <div class="kpi-card"><div class="kpi-label">Active Trips</div><div class="kpi-value" style="color:var(--bb-green-text);"><?= $activeJobs ?></div></div>
+      <div class="kpi-card"><div class="kpi-label">Total Deliveries</div><div class="kpi-value"><?= $deliveries ?></div></div>
+      <div class="kpi-card"><div class="kpi-label">Driver Rating</div><div class="kpi-value">&#9733; <?= number_format($ratingAvg, 1) ?></div></div>
+    </div>
+
+    <?php if ($driver): ?>
+      <div class="bb-card bb-card-body" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;">
+        <div>
+          <span class="eyebrow">Registered Vehicle</span>
+          <h3 style="margin:4px 0;"><?= e($driver['vehicle_type']) ?> &mdash; <?= e($driver['vehicle_registration']) ?></h3>
+          <div style="font-size:0.88rem;color:var(--bb-muted);">
+            Capacity: <strong><?= e($driver['vehicle_capacity']) ?></strong> &bull;
+            Base Fare: <strong><?= format_currency($driver['base_rate']) ?></strong> &bull;
+            Service Area: <?= e($driver['service_area']) ?>
+          </div>
+        </div>
+        <a href="<?= BASE_URL ?>/driver/register_driver.php" class="btn btn-secondary btn-sm">Update Vehicle Details</a>
+      </div>
+    <?php endif; ?>
+
+    <div class="bb-card bb-card-body">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h2 style="margin:0;font-size:1.2rem;">Recent &amp; Open Booking Requests</h2>
+        <a href="<?= BASE_URL ?>/driver/bookings.php" class="btn btn-secondary btn-sm">All Bookings</a>
+      </div>
+      <?php if (empty($recentJobs)): ?>
+        <p style="color:var(--bb-muted);">No transport requests right now.</p>
+      <?php else: ?>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <?php foreach ($recentJobs as $job): ?>
+            <div style="padding:14px;border:1px solid var(--bb-border);border-radius:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+              <div>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <strong><?= e($job['booking_code']) ?></strong>
+                  <span class="badge <?= status_badge_class($job['status']) ?>"><?= e($job['status']) ?></span>
+                </div>
+                <div style="font-weight:600;margin-top:4px;"><?= e($job['material_summary']) ?></div>
+                <div style="font-size:0.82rem;color:var(--bb-muted);">
+                  From: <?= e($job['pickup_address']) ?> &rarr; To: <?= e($job['delivery_address']) ?> &bull;
+                  Delivery: <?= e($job['expected_delivery_date']) ?>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div style="text-align:right;">
+                  <div style="font-weight:700;color:var(--bb-green-text);"><?= format_currency($job['agreed_fare'] ?? $job['proposed_fare']) ?></div>
+                  <div style="font-size:0.74rem;color:var(--bb-muted);"><?= $job['agreed_fare'] ? 'Agreed Fare' : 'Proposed Fare' ?></div>
+                </div>
+                <a href="<?= BASE_URL ?>/transport/view.php?id=<?= (int)$job['id'] ?>" class="btn btn-primary btn-sm">Manage / Negotiate</a>
+              </div>
+            </div>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
+    </div>
+  </main>
+</div>
+
+<script>
+async function changeDriverAvail(val) {
+  const fd = new FormData();
+  fd.append('action', 'toggle_availability');
+  fd.append('availability_status', val);
+  fd.append('csrf_token', window.BUILDBACK_CSRF);
+  try {
+    const res = await bbFetch(`${window.BUILDBACK_BASE}/api/transport.php`, { method: 'POST', body: fd });
+    showToast(res.message, 'success');
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+</script>
+<?php require_once __DIR__ . '/../includes/footer.php'; ?>
+

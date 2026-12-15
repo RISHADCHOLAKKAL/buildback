@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 520" fill="none">
+  <defs>
+    <linearGradient id="skyGrad" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#A7D8FF" stop-opacity="0.72"/>
+      <stop offset="55%" stop-color="#EAF5FF" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#F5E6D3" stop-opacity="0.5"/>
+    </linearGradient>
+    <linearGradient id="hillGreen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#78BE69"/>
+      <stop offset="100%" stop-color="#5B9B4E"/>
+    </linearGradient>
+  </defs>
+  <rect width="760" height="520" rx="24" fill="url(#skyGrad)"/>
+  <!-- Soft clouds -->
+  <rect x="95" y="64" width="110" height="28" rx="14" fill="#FFFFFF" opacity="0.9"/>
+  <rect x="120" y="50" width="60" height="26" rx="13" fill="#FFFFFF" opacity="0.95"/>
+  <rect x="460" y="84" width="130" height="30" rx="15" fill="#FFFFFF" opacity="0.85"/>
+  <rect x="495" y="68" width="66" height="28" rx="14" fill="#FFFFFF" opacity="0.9"/>
+  <!-- Distant skyline blocks -->
+  <rect x="160" y="210" width="64" height="150" rx="8" fill="#D9E6F2"/>
+  <rect x="234" y="175" width="76" height="185" rx="8" fill="#C9DCF0"/>
+  <rect x="320" y="230" width="58" height="130" rx="8" fill="#DFC9B4"/>
+  <!-- Modular Eco-Building (blocky aesthetic matching reference) -->
+  <rect x="395" y="185" width="180" height="175" rx="16" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="3"/>
+  <rect x="415" y="155" width="140" height="36" rx="10" fill="#B57A4E"/>
+  <rect x="422" y="212" width="56" height="44" rx="8" fill="#A7D8FF"/>
+  <rect x="492" y="212" width="56" height="44" rx="8" fill="#A7D8FF"/>
+  <rect x="422" y="272" width="56" height="56" rx="8" fill="#F5E6D3" stroke="#B57A4E" stroke-width="2"/>
+  <rect x="492" y="272" width="56" height="88" rx="8" fill="#6BAF5D"/>
+  <!-- Stacked Material Blocks (Bricks, Timber, Steel) -->
+  <g transform="translate(115, 290)">
+    <rect x="0" y="48" width="74" height="34" rx="6" fill="#B57A4E"/>
+    <rect x="82" y="48" width="74" height="34" rx="6" fill="#9E653B"/>
+    <rect x="36" y="10" width="84" height="34" rx="6" fill="#6BAF5D"/>
+    <rect x="166" y="34" width="64" height="48" rx="6" fill="#F5E6D3" stroke="#B57A4E" stroke-width="2.5"/>
+  </g>
+  <!-- Rolling Green Hills -->
+  <path d="M0 375 C160 330, 290 410, 460 365 C580 335, 675 355, 760 340 L760 520 L0 520 Z" fill="url(#hillGreen)"/>
+  <path d="M0 420 C210 385, 410 445, 760 390 L760 520 L0 520 Z" fill="#5B9B4E" opacity="0.55"/>
+  <!-- Blocky Tree matching reference -->
+  <rect x="642" y="270" width="24" height="92" rx="6" fill="#8C5934"/>
+  <rect x="602" y="196" width="104" height="84" rx="16" fill="#6BAF5D"/>
+  <rect x="618" y="176" width="72" height="36" rx="12" fill="#80C671"/>
+  <!-- Floating Eco Badge -->
+  <g transform="translate(86, 146)">
+    <rect width="176" height="54" rx="27" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="2"/>
+    <circle cx="28" cy="27" r="14" fill="#EAF4E7"/>
+    <path d="M22 27 L27 32 L35 22" stroke="#6BAF5D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="52" y="24" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="700" fill="#6B7280">REUSE SAVINGS</text>
+    <text x="52" y="40" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#1F2937">Up to 45% Off</text>
+  </g>
+</svg>
+

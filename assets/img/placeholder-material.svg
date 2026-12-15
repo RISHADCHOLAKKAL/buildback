@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="440" viewBox="0 0 640 440">
+  <rect width="640" height="440" fill="#F5E6D3" opacity="0.55"/>
+  <circle cx="520" cy="90" r="70" fill="#A7D8FF" opacity="0.45"/>
+  <circle cx="110" cy="350" r="85" fill="#6BAF5D" opacity="0.18"/>
+  <rect x="205" y="130" width="230" height="150" rx="18" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="3"/>
+  <rect x="235" y="160" width="80" height="36" rx="8" fill="#6BAF5D"/>
+  <rect x="325" y="160" width="80" height="36" rx="8" fill="#B57A4E"/>
+  <rect x="235" y="208" width="170" height="36" rx="8" fill="#F5E6D3" stroke="#B57A4E" stroke-width="2"/>
+  <text x="320" y="335" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="600" fill="#6B7280">BuildBack Material Preview</text>
+</svg>
+

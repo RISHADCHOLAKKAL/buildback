@@ -1,0 +1,198 @@
+<?php
+require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/functions.php';
+
+$user = require_login();
+$uid = (int)$user['id'];
+$pdo = db();
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_csrf();
+    $action = $_POST['action'] ?? '';
+    $txId = (int)($_POST['tx_id'] ?? 0);
+
+    $txStmt = $pdo->prepare('SELECT * FROM transactions WHERE id = ? AND (buyer_id = ? OR seller_id = ?) LIMIT 1');
+    $txStmt->execute([$txId, $uid, $uid]);
+    $tx = $txStmt->fetch();
+
+    if ($tx) {
+        if ($action === 'confirm_deal') {
+            $pdo->beginTransaction();
+            try {
+                $qty = max(0.01, (float)($_POST['agreed_quantity'] ?? $tx['agreed_quantity']));
+                $unitPrice = max(0.01, (float)($_POST['agreed_unit_price'] ?? $tx['agreed_unit_price']));
+                $total = round($qty * $unitPrice, 2);
+
+                $isBuyer = ((int)$tx['buyer_id'] === $uid);
+                $buyerConf = $isBuyer ? 1 : (int)$tx['buyer_confirmed'];
+                $sellerConf = !$isBuyer ? 1 : (int)$tx['seller_confirmed'];
+
+                $newStatus = ($buyerConf && $sellerConf) ? 'confirmed' : 'pending_confirmation';
+                $pdo->prepare(
+                    'UPDATE transactions SET agreed_quantity=?, agreed_unit_price=?, total_amount=?, buyer_confirmed=?, seller_confirmed=?, status=?, confirmed_at=IF(?=1 AND ?=1, NOW(), confirmed_at) WHERE id=?'
+                )->execute([$qty, $unitPrice, $total, $buyerConf, $sellerConf, $newStatus, $buyerConf, $sellerConf, $txId]);
+
+                if ($newStatus === 'confirmed') {
+                    // Deduct available stock safely inside transaction
+                    $pdo->prepare(
+                        "UPDATE materials
+                         SET available_stock = GREATEST(0, available_stock - ?),
+                             status = IF(available_stock - ? <= 0, 'Sold', 'Reserved')
+                         WHERE id = ?"
+                    )->execute([$qty, $qty, (int)$tx['material_id']]);
+
+                    $otherId = $isBuyer ? (int)$tx['seller_id'] : (int)$tx['buyer_id'];
+                    create_notification($otherId, 'deal_confirmed', 'Deal Confirmed!', 'Transaction ' . $tx['transaction_code'] . ' is confirmed by both parties.', BASE_URL . '/buyer/transactions.php');
+                }
+                $pdo->commit();
+                set_flash('success', $newStatus === 'confirmed' ? 'Deal confirmed by both parties!' : 'Your confirmation has been recorded. Waiting for the other party.');
+            } catch (Throwable $e) {
+                $pdo->rollBack();
+                set_flash('error', 'Failed to confirm deal: ' . $e->getMessage());
+            }
+        } elseif ($action === 'complete_deal' && $tx['status'] === 'confirmed') {
+            $pdo->prepare("UPDATE transactions SET status = 'completed', completed_at = NOW() WHERE id = ?")->execute([$txId]);
+            $pdo->prepare("UPDATE materials SET status = IF(available_stock <= 0, 'Sold', 'Available') WHERE id = ?")->execute([(int)$tx['material_id']]);
+            set_flash('success', 'Transaction marked as Completed!');
+        } elseif ($action === 'cancel_deal' && in_array($tx['status'], ['pending_confirmation', 'confirmed'], true)) {
+            $pdo->prepare("UPDATE transactions SET status = 'cancelled' WHERE id = ?")->execute([$txId]);
+            $pdo->prepare("UPDATE materials SET status = 'Available' WHERE id = ? AND status = 'Reserved'")->execute([(int)$tx['material_id']]);
+            set_flash('info', 'Transaction cancelled.');
+        } elseif ($action === 'rate_seller' && (int)$tx['buyer_id'] === $uid && in_array($tx['status'], ['confirmed', 'completed'], true)) {
+            $rating = max(1, min(5, (int)($_POST['rating'] ?? 5)));
+            $comment = trim($_POST['comment'] ?? '');
+            $dup = $pdo->prepare("SELECT id FROM reviews WHERE reviewer_id=? AND transaction_id=? AND review_type='seller' LIMIT 1");
+            $dup->execute([$uid, $txId]);
+            if (!$dup->fetch()) {
+                $pdo->prepare("INSERT INTO reviews (reviewer_id, target_user_id, review_type, transaction_id, rating, comment) VALUES (?, ?, 'seller', ?, ?, ?)")
+                    ->execute([$uid, (int)$tx['seller_id'], $txId, $rating, $comment]);
+                set_flash('success', 'Thank you for rating the seller!');
+            }
+        }
+    }
+    redirect(BASE_URL . '/buyer/transactions.php');
+}
+
+$stmt = $pdo->prepare(
+    "SELECT t.*, m.title AS material_title, m.unit,
+            b.full_name AS buyer_name, s.full_name AS seller_name,
+            (SELECT COUNT(*) FROM reviews r WHERE r.transaction_id = t.id AND r.reviewer_id = ? AND r.review_type = 'seller') AS already_rated
+     FROM transactions t
+     INNER JOIN materials m ON m.id = t.material_id
+     INNER JOIN users b ON b.id = t.buyer_id
+     INNER JOIN users s ON s.id = t.seller_id
+     WHERE t.buyer_id = ? OR t.seller_id = ?
+     ORDER BY t.created_at DESC"
+);
+$stmt->execute([$uid, $uid, $uid]);
+$transactions = $stmt->fetchAll();
+
+$pageTitle = 'Transactions & Deal Confirmation — BuildBack';
+$sidebarActive = 'transactions';
+require_once __DIR__ . '/../includes/header.php';
+?>
+<div class="bb-container bb-dashboard-wrap">
+  <?php require_once __DIR__ . '/../includes/sidebar.php'; ?>
+  <main style="display:flex;flex-direction:column;gap:20px;">
+    <div>
+      <span class="eyebrow">Deals &amp; Orders</span>
+      <h1 class="font-display" style="font-size:1.9rem;margin:6px 0 4px;">Transactions &amp; Deal Confirmation</h1>
+      <p style="margin:0;color:var(--bb-muted);">Confirm final agreed quantity &amp; price, track status, book transport, and rate sellers.</p>
+    </div>
+
+    <?php if (empty($transactions)): ?>
+      <div class="bb-card bb-card-body" style="text-align:center;padding:48px 20px;">
+        <h3 style="margin-top:0;">No transactions yet</h3>
+        <p style="color:var(--bb-muted);">Accept an offer in Chat &amp; Bargaining to generate a transaction for final confirmation.</p>
+        <a href="<?= BASE_URL ?>/chat/inbox.php" class="btn btn-primary">Go to Messages &amp; Offers</a>
+      </div>
+    <?php else: ?>
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <?php foreach ($transactions as $tx): ?>
+          <?php $isBuyer = ((int)$tx['buyer_id'] === $uid); ?>
+          <div class="bb-card bb-card-body">
+            <div style="display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;gap:12px;">
+              <div>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                  <strong><?= e($tx['transaction_code']) ?></strong>
+                  <span class="badge <?= status_badge_class($tx['status']) ?>"><?= e(ucwords(str_replace('_', ' ', $tx['status']))) ?></span>
+                  <span class="badge badge-neutral"><?= $isBuyer ? 'You are Buyer' : 'You are Seller' ?></span>
+                </div>
+                <h3 style="margin:6px 0 4px;font-size:1.12rem;">
+                  <a href="<?= BASE_URL ?>/marketplace/detail.php?id=<?= (int)$tx['material_id'] ?>" style="text-decoration:underline;"><?= e($tx['material_title']) ?></a>
+                </h3>
+                <div style="font-size:0.86rem;color:var(--bb-muted);">
+                  Buyer: <strong><?= e($tx['buyer_name']) ?></strong> (<?= $tx['buyer_confirmed'] ? 'Confirmed' : 'Pending' ?>) &bull;
+                  Seller: <strong><?= e($tx['seller_name']) ?></strong> (<?= $tx['seller_confirmed'] ? 'Confirmed' : 'Pending' ?>)
+                </div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:1.35rem;font-weight:700;color:var(--bb-green-text);"><?= format_currency($tx['total_amount']) ?></div>
+                <div style="font-size:0.82rem;color:var(--bb-muted);"><?= e($tx['agreed_quantity']) ?> <?= e($tx['unit']) ?> &times; <?= format_currency($tx['agreed_unit_price']) ?></div>
+              </div>
+            </div>
+
+            <?php if ($tx['status'] === 'pending_confirmation'): ?>
+              <form method="post" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--bb-border);display:flex;gap:10px;flex-wrap:wrap;align-items:end;">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="confirm_deal">
+                <input type="hidden" name="tx_id" value="<?= (int)$tx['id'] ?>">
+                <div>
+                  <label class="form-label">Final Quantity (<?= e($tx['unit']) ?>)</label>
+                  <input type="number" step="0.01" name="agreed_quantity" class="form-control" value="<?= e($tx['agreed_quantity']) ?>" style="width:140px;">
+                </div>
+                <div>
+                  <label class="form-label">Final Unit Price (₹)</label>
+                  <input type="number" step="0.01" name="agreed_unit_price" class="form-control" value="<?= e($tx['agreed_unit_price']) ?>" style="width:150px;">
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Confirm Quantity &amp; Final Price</button>
+              </form>
+            <?php endif; ?>
+
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+              <?php if (in_array($tx['status'], ['confirmed', 'completed'], true)): ?>
+                <a href="<?= BASE_URL ?>/transport/book.php?material_id=<?= (int)$tx['material_id'] ?>&transaction_id=<?= (int)$tx['id'] ?>" class="btn btn-secondary btn-sm">Book Transport</a>
+              <?php endif; ?>
+              <?php if ($tx['status'] === 'confirmed'): ?>
+                <form method="post">
+                  <?= csrf_field() ?>
+                  <input type="hidden" name="action" value="complete_deal">
+                  <input type="hidden" name="tx_id" value="<?= (int)$tx['id'] ?>">
+                  <button type="submit" class="btn btn-primary btn-sm">Mark Completed</button>
+                </form>
+              <?php endif; ?>
+              <?php if (in_array($tx['status'], ['pending_confirmation', 'confirmed'], true)): ?>
+                <form method="post" onsubmit="return confirm('Cancel this deal?');">
+                  <?= csrf_field() ?>
+                  <input type="hidden" name="action" value="cancel_deal">
+                  <input type="hidden" name="tx_id" value="<?= (int)$tx['id'] ?>">
+                  <button type="submit" class="btn btn-ghost btn-sm" style="color:#DC2626;">Cancel Deal</button>
+                </form>
+              <?php endif; ?>
+            </div>
+
+            <?php if ($isBuyer && in_array($tx['status'], ['confirmed', 'completed'], true) && !$tx['already_rated']): ?>
+              <form method="post" style="margin-top:14px;padding:12px;background:var(--bb-sand-light);border-radius:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="rate_seller">
+                <input type="hidden" name="tx_id" value="<?= (int)$tx['id'] ?>">
+                <strong style="font-size:0.86rem;">Rate Seller:</strong>
+                <select name="rating" class="form-select" style="width:auto;padding:6px 10px;">
+                  <option value="5">5 ★ Excellent</option>
+                  <option value="4">4 ★ Good</option>
+                  <option value="3">3 ★ Average</option>
+                  <option value="2">2 ★ Poor</option>
+                  <option value="1">1 ★ Bad</option>
+                </select>
+                <input type="text" name="comment" class="form-control" style="flex:1;min-width:200px;" placeholder="Share your experience with this seller...">
+                <button type="submit" class="btn btn-terracotta btn-sm">Submit Rating</button>
+              </form>
+            <?php endif; ?>
+          </div>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
+  </main>
+</div>
+<?php require_once __DIR__ . '/../includes/footer.php'; ?>
+
