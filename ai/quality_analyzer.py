@@ -1,202 +1,205 @@
 #!/usr/bin/env python3
 """
 BuildBack AI Material Quality Analyzer
-Genuine computer-vision defect analysis using NumPy + PIL/cv2 or Windows GDI+ fallback.
-Outputs deterministic JSON report (never random or hardcoded).
+Predicts whether a construction material image (Brick, Steel, Sand, Concrete, Timber, Tile)
+is Good, Average, or Damaged, and identifies specific damage types.
+
+Inference priority:
+1. Trained Deep Learning ONNX model (ai/models/quality_cnn.onnx) via onnxruntime or OpenCV DNN
+2. Trained Local scikit-learn ML model (ai/models/quality_classifier.joblib)
+3. Deterministic Computer-Vision Heuristic Fallback (Sobel/Laplacian/HSV/Texture)
 """
 
-import ctypes
-from ctypes import wintypes
 import json
 import os
 import sys
 import numpy as np
 
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
 
-def load_image_rgb(image_path: str) -> np.ndarray:
-    if not os.path.isfile(image_path):
-        raise FileNotFoundError("Image file does not exist.")
+from quality_features import (
+    compute_cv_signals,
+    extract_ml_features,
+    load_image_rgb,
+    resolve_class_metadata,
+)
 
-    # 1. Try Pillow if installed
+DEFAULT_MODELS_DIR = os.path.join(SCRIPT_DIR, "models")
+
+
+def _softmax(logits: np.ndarray) -> np.ndarray:
+    shifted = logits - np.max(logits)
+    exp = np.exp(shifted)
+    return exp / (np.sum(exp) + 1e-12)
+
+
+def _predict_onnx(rgb: np.ndarray, models_dir: str):
+    onnx_path = os.path.join(models_dir, "quality_cnn.onnx")
+    labels_path = os.path.join(models_dir, "quality_cnn_labels.json")
+    if not (os.path.isfile(onnx_path) and os.path.isfile(labels_path)):
+        return None
+
+    with open(labels_path, "r", encoding="utf-8") as f:
+        meta = json.load(f)
+
+    classes = meta["classes"]
+    size = int(meta.get("input_size", 224))
+    mean = np.array(meta.get("mean", [0.485, 0.456, 0.406]), dtype=np.float32).reshape(1, 1, 3)
+    std = np.array(meta.get("std", [0.229, 0.224, 0.225]), dtype=np.float32).reshape(1, 1, 3)
+
+    import cv2
+    resized = cv2.resize(rgb, (size, size), interpolation=cv2.INTER_AREA).astype(np.float32) / 255.0
+    normed = (resized - mean) / np.maximum(std, 1e-6)
+    blob = np.transpose(normed, (2, 0, 1))[None, ...].astype(np.float32)
+
+    raw_out = None
+    backend = None
     try:
-        from PIL import Image
-        with Image.open(image_path) as im:
-            im = im.convert("RGB")
-            im.thumbnail((512, 512))
-            return np.asarray(im, dtype=np.uint8)
+        import onnxruntime as ort
+        sess = ort.InferenceSession(onnx_path, providers=["CPUExecutionProvider"])
+        in_name = sess.get_inputs()[0].name
+        raw_out = sess.run(None, {in_name: blob})[0][0]
+        backend = "onnx_cnn_ort"
     except ImportError:
-        pass
+        net = cv2.dnn.readNetFromONNX(onnx_path)
+        net.setInput(blob)
+        raw_out = net.forward()[0]
+        backend = "onnx_cnn_cvdnn"
 
-    # 2. Try OpenCV if installed
-    try:
-        import cv2
-        bgr = cv2.imread(image_path, cv2.IMREAD_COLOR)
-        if bgr is not None:
-            h, w = bgr.shape[:2]
-            scale = min(1.0, 512.0 / max(h, w))
-            if scale < 1.0:
-                bgr = cv2.resize(bgr, (max(1, int(w * scale)), max(1, int(h * scale))))
-            return cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
-    except ImportError:
-        pass
-
-    # 3. Native Windows GDI+ fallback (decodes JPEG, PNG, BMP, GIF, TIFF without external pip packages)
-    return load_image_gdiplus(image_path)
+    probs = _softmax(np.asarray(raw_out, dtype=np.float64)) if meta.get("output_is_logits", True) else np.asarray(raw_out, dtype=np.float64)
+    probs = probs / (np.sum(probs) + 1e-12)
+    return {
+        "model_used": backend,
+        "arch": meta.get("arch", "cnn"),
+        "classes": classes,
+        "probs": probs,
+        "class_metadata": meta.get("class_metadata", {}),
+    }
 
 
-def load_image_gdiplus(image_path: str) -> np.ndarray:
-    if os.name != "nt":
-        raise RuntimeError("No image decoder available (Pillow/OpenCV not installed).")
+def _predict_sklearn(rgb: np.ndarray, models_dir: str):
+    model_path = os.path.join(models_dir, "quality_classifier.joblib")
+    if not os.path.isfile(model_path):
+        return None
 
-    gdiplus = ctypes.windll.gdiplus
+    import joblib
+    bundle = joblib.load(model_path)
+    pipeline = bundle["pipeline"]
+    feats = extract_ml_features(rgb).reshape(1, -1)
+    probs = pipeline.predict_proba(feats)[0]
+    return {
+        "model_used": f"ml_sklearn_{bundle.get('algorithm', 'rf').lower()}",
+        "arch": bundle.get("algorithm", "sklearn"),
+        "classes": list(bundle["classes"]),
+        "probs": np.asarray(probs, dtype=np.float64),
+        "class_metadata": bundle.get("class_metadata", {}),
+    }
 
-    class GdiplusStartupInput(ctypes.Structure):
-        _fields_ = [
-            ("GdiplusVersion", ctypes.c_uint32),
-            ("DebugEventCallback", ctypes.c_void_p),
-            ("SuppressBackgroundThread", wintypes.BOOL),
-            ("SuppressExternalCodecs", wintypes.BOOL),
-        ]
 
-    class BitmapData(ctypes.Structure):
-        _fields_ = [
-            ("Width", ctypes.c_uint32),
-            ("Height", ctypes.c_uint32),
-            ("Stride", ctypes.c_int32),
-            ("PixelFormat", ctypes.c_int32),
-            ("Scan0", ctypes.c_void_p),
-            ("Reserved", ctypes.c_void_p),
-        ]
+def _build_ml_report(rgb: np.ndarray, sig: dict, pred: dict, material_type: str) -> dict:
+    classes = pred["classes"]
+    probs = pred["probs"]
+    meta_map = pred.get("class_metadata") or {}
 
-    class Rect(ctypes.Structure):
-        _fields_ = [
-            ("X", ctypes.c_int32),
-            ("Y", ctypes.c_int32),
-            ("Width", ctypes.c_int32),
-            ("Height", ctypes.c_int32),
-        ]
+    resolved = [meta_map.get(c) or resolve_class_metadata(c) for c in classes]
+    top_idx = int(np.argmax(probs))
+    top_class = classes[top_idx]
+    top_meta = resolved[top_idx]
+    top_conf = float(probs[top_idx] * 100.0)
 
-    token = ctypes.c_void_p()
-    startup = GdiplusStartupInput(1, None, False, False)
-    if gdiplus.GdiplusStartup(ctypes.byref(token), ctypes.byref(startup), None) != 0:
-        raise RuntimeError("GDI+ startup failed.")
+    # Probability-weighted quality score [0..100]
+    weighted_score = float(sum(float(p) * float(m.get("base_score", 50.0)) for p, m in zip(probs, resolved)))
+    quality_score = max(8.0, min(98.0, weighted_score))
 
-    bitmap = ctypes.c_void_p()
-    try:
-        status = gdiplus.GdipCreateBitmapFromFile(ctypes.c_wchar_p(os.path.abspath(image_path)), ctypes.byref(bitmap))
-        if status != 0 or not bitmap:
-            raise RuntimeError(f"Unsupported or unreadable image format (GDI+ status {status}).")
+    good_prob = float(sum(p for p, m in zip(probs, resolved) if m.get("condition") == "Good"))
+    damaged_prob = float(sum(p for p, m in zip(probs, resolved) if m.get("condition") == "Damaged"))
 
-        w = ctypes.c_uint32()
-        h = ctypes.c_uint32()
-        gdiplus.GdipGetImageWidth(bitmap, ctypes.byref(w))
-        gdiplus.GdipGetImageHeight(bitmap, ctypes.byref(h))
-        width, height = int(w.value), int(h.value)
-        if width <= 0 or height <= 0:
-            raise RuntimeError("Invalid image dimensions.")
+    if top_meta["condition"] == "Good" and good_prob >= 0.50 and damaged_prob < 0.35:
+        condition = "Good"
+    elif top_meta["condition"] == "Damaged" or damaged_prob >= 0.45 or quality_score < 48.0:
+        condition = "Damaged"
+    else:
+        condition = "Average"
 
-        PixelFormat24bppRGB = 0x21808
-        rect = Rect(0, 0, width, height)
-        bdata = BitmapData()
-        lock_status = gdiplus.GdipBitmapLockBits(
-            bitmap, ctypes.byref(rect), 1, PixelFormat24bppRGB, ctypes.byref(bdata)
+    is_good = condition == "Good"
+
+    defects = []
+    seen_types = set()
+    # Add predicted damage/wear classes sorted by probability
+    for idx in np.argsort(-probs):
+        p = float(probs[idx])
+        m = resolved[idx]
+        if m.get("condition") == "Good":
+            continue
+        if idx == top_idx or p >= 0.22:
+            dtype = m.get("defect_type") or "surface_damage"
+            if dtype in seen_types:
+                continue
+            seen_types.add(dtype)
+            sev = "High" if (m.get("condition") == "Damaged" and p >= 0.45) else "Moderate"
+            defects.append({
+                "type": dtype,
+                "label": m.get("defect_label") or f"Detected {classes[idx]}",
+                "severity": sev,
+                "confidence_pct": round(p * 100.0, 1),
+            })
+
+    # Supplement with physical CV signals when damaged but defect type wasn't specific
+    if not is_good and not defects:
+        defects.append({
+            "type": "surface_damage",
+            "label": "Surface Irregularity / Material Wear",
+            "severity": "High" if condition == "Damaged" else "Moderate",
+            "confidence_pct": round(top_conf, 1),
+        })
+
+    mat_prefix = f"{material_type.capitalize()} " if material_type and material_type != "auto" else "Material "
+    if is_good:
+        summary = (
+            f"ML inspection ({pred['arch']}) classified this {mat_prefix.lower()}sample as GOOD "
+            f"({top_conf:.1f}% confidence, quality score {quality_score:.1f}/100) with no significant structural damage."
         )
-        if lock_status != 0:
-            raise RuntimeError("Failed to lock image pixel buffer.")
+    else:
+        defect_names = ", ".join(d["label"] for d in defects)
+        summary = (
+            f"ML inspection ({pred['arch']}) classified this {mat_prefix.lower()}sample as {condition.upper()} (not good). "
+            f"Detected damage: {defect_names}. Quality score: {quality_score:.1f}/100."
+        )
 
-        try:
-            stride = abs(int(bdata.Stride))
-            buf_size = stride * height
-            raw = (ctypes.c_uint8 * buf_size).from_address(bdata.Scan0)
-            arr = np.frombuffer(raw, dtype=np.uint8).reshape((height, stride))
-            bgr = arr[:, : width * 3].reshape((height, width, 3))
-            rgb = bgr[:, :, ::-1].copy()
-        finally:
-            gdiplus.GdipBitmapUnlockBits(bitmap, ctypes.byref(bdata))
-
-        # Downsample large images to max 512px via strided sampling
-        max_dim = max(height, width)
-        if max_dim > 512:
-            step = int(np.ceil(max_dim / 512.0))
-            rgb = rgb[::step, ::step, :]
-        return rgb
-    finally:
-        if bitmap:
-            gdiplus.GdipDisposeImage(bitmap)
-        gdiplus.GdiplusShutdown(token)
-
-
-def rgb_to_hsv(rgb: np.ndarray):
-    arr = rgb.astype(np.float32) / 255.0
-    r, g, b = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
-    cmax = np.max(arr, axis=2)
-    cmin = np.min(arr, axis=2)
-    delta = cmax - cmin
-
-    h = np.zeros_like(cmax)
-    mask = delta > 1e-6
-    r_mask = mask & (cmax == r)
-    g_mask = mask & (cmax == g)
-    b_mask = mask & (cmax == b)
-
-    h[r_mask] = (60.0 * (((g[r_mask] - b[r_mask]) / delta[r_mask]) % 6.0))
-    h[g_mask] = (60.0 * (((b[g_mask] - r[g_mask]) / delta[g_mask]) + 2.0))
-    h[b_mask] = (60.0 * (((r[b_mask] - g[b_mask]) / delta[b_mask]) + 4.0))
-
-    s = np.where(cmax > 1e-6, delta / (cmax + 1e-6), 0.0)
-    v = cmax
-    return h, s, v
+    class_probs = {str(c): round(float(p) * 100.0, 2) for c, p in zip(classes, probs)}
+    return {
+        "status": "completed",
+        "is_good": is_good,
+        "estimated_condition": condition,
+        "quality_score": round(quality_score, 2),
+        "detected_defects": defects,
+        "analysis_summary": summary,
+        "metrics": {
+            "model_used": pred["model_used"],
+            "predicted_class": top_class,
+            "prediction_confidence_pct": round(top_conf, 1),
+            "material_type": material_type,
+            "class_probabilities_pct": class_probs,
+            "analyzed_resolution": f"{sig['w_px']}x{sig['h_px']}",
+            "sharp_crack_edge_pct": round(sig["sharp_edge_ratio"] * 100.0, 2),
+            "rust_coverage_pct": round(sig["rust_pct"], 2),
+            "void_chipping_pct": round(sig["void_pct"], 2),
+            "surface_texture_std": round(sig["texture_variance"], 4),
+            "mean_edge_gradient": round(sig["mean_grad"], 4),
+        },
+    }
 
 
-def analyze_material_image(image_path: str) -> dict:
-    rgb = load_image_rgb(image_path)
-    h_px, w_px, _ = rgb.shape
-    if h_px < 16 or w_px < 16:
-        raise ValueError("Image resolution is too small for inspection.")
+def _build_heuristic_report(sig: dict, material_type: str) -> dict:
+    sharp_edge_ratio = sig["sharp_edge_ratio"]
+    rust_pct = sig["rust_pct"]
+    void_pct = sig["void_pct"]
+    texture_variance = sig["texture_variance"]
+    hotspot_blocks = sig["hotspot_blocks"]
+    mean_grad = sig["mean_grad"]
 
-    # Luminance grayscale [0..1]
-    gray = (0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]) / 255.0
-
-    # 1. Sobel gradients & Laplacian for Crack / Fracture detection
-    padded = np.pad(gray, 1, mode="edge")
-    gx = (
-        -padded[:-2, :-2] + padded[:-2, 2:]
-        - 2.0 * padded[1:-1, :-2] + 2.0 * padded[1:-1, 2:]
-        - padded[2:, :-2] + padded[2:, 2:]
-    )
-    gy = (
-        -padded[:-2, :-2] - 2.0 * padded[:-2, 1:-1] - padded[:-2, 2:]
-        + padded[2:, :-2] + 2.0 * padded[2:, 1:-1] + padded[2:, 2:]
-    )
-    grad_mag = np.sqrt(gx * gx + gy * gy)
-    laplacian = np.abs(
-        padded[:-2, 1:-1] + padded[2:, 1:-1] + padded[1:-1, :-2] + padded[1:-1, 2:] - 4.0 * gray
-    )
-
-    sharp_edge_ratio = float(np.mean((grad_mag > 0.35) & (laplacian > 0.14)))
-    mean_grad = float(np.mean(grad_mag))
-
-    # 2. Rust / Oxidation detection via HSV color band (orange/reddish-brown oxidized iron)
-    hue, sat, val = rgb_to_hsv(rgb)
-    rust_mask = (hue >= 6.0) & (hue <= 32.0) & (sat >= 0.30) & (val >= 0.15) & (val <= 0.80)
-    rust_pct = float(np.mean(rust_mask) * 100.0)
-
-    # 3. Broken Parts / Chipping / Deep Void Cavities (dark structural cavities next to strong edges)
-    void_mask = (val < 0.13) & (grad_mag > 0.18)
-    void_pct = float(np.mean(void_mask) * 100.0)
-
-    # 4. Surface Damage / Texture Irregularity across 8x8 blocks
-    bh = max(4, h_px // 8)
-    bw = max(4, w_px // 8)
-    block_stds = []
-    for r0 in range(0, h_px - bh + 1, bh):
-        for c0 in range(0, w_px - bw + 1, bw):
-            patch = gray[r0 : r0 + bh, c0 : c0 + bw]
-            block_stds.append(float(np.std(patch)))
-    texture_variance = float(np.mean(block_stds)) if block_stds else float(np.std(gray))
-    hotspot_blocks = float(np.mean(np.array(block_stds) > 0.18) * 100.0) if block_stds else 0.0
-
-    # Score deductions based on real measured image defect indicators
     crack_penalty = min(34.0, sharp_edge_ratio * 220.0)
     rust_penalty = min(30.0, rust_pct * 0.95)
     chip_penalty = min(22.0, void_pct * 2.4)
@@ -244,26 +247,32 @@ def analyze_material_image(image_path: str) -> dict:
     else:
         condition = "Damaged"
 
+    is_good = condition == "Good"
     if defects:
         defect_names = ", ".join(d["label"] for d in defects)
+        verdict = "GOOD" if is_good else f"{condition.upper()} (not good)"
         summary = (
-            f"Automated visual inspection analyzed {w_px}x{h_px}px pixels and detected: {defect_names}. "
-            f"Estimated condition is {condition} with a quality score of {quality_score:.1f}/100."
+            f"CV heuristic fallback analyzed {sig['w_px']}x{sig['h_px']}px and rated it {verdict}. "
+            f"Detected issues: {defect_names}. Quality score: {quality_score:.1f}/100. "
+            f"(Train an ML model via ai/train_quality_model.py for learned predictions.)"
         )
     else:
         summary = (
-            f"Automated visual inspection ({w_px}x{h_px}px) found uniform surface texture with minimal cracks, "
-            f"corrosion, or edge voids. Estimated condition: {condition} ({quality_score:.1f}/100)."
+            f"CV heuristic fallback ({sig['w_px']}x{sig['h_px']}px) found uniform texture with minimal cracks, "
+            f"corrosion, or voids. Estimated condition: {condition} ({quality_score:.1f}/100)."
         )
 
     return {
         "status": "completed",
+        "is_good": is_good,
         "estimated_condition": condition,
         "quality_score": round(quality_score, 2),
         "detected_defects": defects,
         "analysis_summary": summary,
         "metrics": {
-            "analyzed_resolution": f"{w_px}x{h_px}",
+            "model_used": "cv_heuristic_fallback",
+            "material_type": material_type,
+            "analyzed_resolution": f"{sig['w_px']}x{sig['h_px']}",
             "sharp_crack_edge_pct": round(sharp_edge_ratio * 100.0, 2),
             "rust_coverage_pct": round(rust_pct, 2),
             "void_chipping_pct": round(void_pct, 2),
@@ -273,17 +282,49 @@ def analyze_material_image(image_path: str) -> dict:
     }
 
 
+def analyze_material_image(image_path: str, material_type: str = "auto", models_dir: str = DEFAULT_MODELS_DIR) -> dict:
+    rgb = load_image_rgb(image_path, max_dim=512)
+    h_px, w_px, _ = rgb.shape
+    if h_px < 16 or w_px < 16:
+        raise ValueError("Image resolution is too small for inspection.")
+
+    sig = compute_cv_signals(rgb)
+
+    # 1. Try trained ONNX Deep Learning CNN if present
+    try:
+        onnx_pred = _predict_onnx(rgb, models_dir)
+        if onnx_pred is not None:
+            return _build_ml_report(rgb, sig, onnx_pred, material_type)
+    except Exception:
+        pass
+
+    # 2. Try trained local scikit-learn classifier if present
+    try:
+        sk_pred = _predict_sklearn(rgb, models_dir)
+        if sk_pred is not None:
+            return _build_ml_report(rgb, sig, sk_pred, material_type)
+    except Exception:
+        pass
+
+    # 3. Fallback to deterministic CV heuristic checks
+    return _build_heuristic_report(sig, material_type)
+
+
 def main():
     if len(sys.argv) < 2:
         print(json.dumps({"status": "unavailable", "analysis_summary": "No image path supplied."}))
         sys.exit(0)
 
     image_path = sys.argv[1]
+    material_type = sys.argv[2] if len(sys.argv) >= 3 else "auto"
+    models_dir = sys.argv[3] if len(sys.argv) >= 4 else DEFAULT_MODELS_DIR
+
     try:
-        result = analyze_material_image(image_path)
+        result = analyze_material_image(image_path, material_type=material_type, models_dir=models_dir)
     except Exception as exc:
         result = {
             "status": "unavailable",
+            "is_good": False,
             "estimated_condition": "Unavailable",
             "quality_score": None,
             "detected_defects": [],
@@ -295,4 +336,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

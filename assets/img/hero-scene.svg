@@ -1,53 +1,107 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 520" fill="none">
   <defs>
-    <linearGradient id="skyGrad" x1="0" y1="0" x2="0.8" y2="1">
-      <stop offset="0%" stop-color="#A7D8FF" stop-opacity="0.72"/>
-      <stop offset="55%" stop-color="#EAF5FF" stop-opacity="0.85"/>
-      <stop offset="100%" stop-color="#F5E6D3" stop-opacity="0.5"/>
-    </linearGradient>
-    <linearGradient id="hillGreen" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#78BE69"/>
-      <stop offset="100%" stop-color="#5B9B4E"/>
-    </linearGradient>
+    <pattern id="engGrid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#E2E8F0" stroke-width="1"/>
+    </pattern>
   </defs>
-  <rect width="760" height="520" rx="24" fill="url(#skyGrad)"/>
-  <!-- Soft clouds -->
-  <rect x="95" y="64" width="110" height="28" rx="14" fill="#FFFFFF" opacity="0.9"/>
-  <rect x="120" y="50" width="60" height="26" rx="13" fill="#FFFFFF" opacity="0.95"/>
-  <rect x="460" y="84" width="130" height="30" rx="15" fill="#FFFFFF" opacity="0.85"/>
-  <rect x="495" y="68" width="66" height="28" rx="14" fill="#FFFFFF" opacity="0.9"/>
-  <!-- Distant skyline blocks -->
-  <rect x="160" y="210" width="64" height="150" rx="8" fill="#D9E6F2"/>
-  <rect x="234" y="175" width="76" height="185" rx="8" fill="#C9DCF0"/>
-  <rect x="320" y="230" width="58" height="130" rx="8" fill="#DFC9B4"/>
-  <!-- Modular Eco-Building (blocky aesthetic matching reference) -->
-  <rect x="395" y="185" width="180" height="175" rx="16" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="3"/>
-  <rect x="415" y="155" width="140" height="36" rx="10" fill="#B57A4E"/>
-  <rect x="422" y="212" width="56" height="44" rx="8" fill="#A7D8FF"/>
-  <rect x="492" y="212" width="56" height="44" rx="8" fill="#A7D8FF"/>
-  <rect x="422" y="272" width="56" height="56" rx="8" fill="#F5E6D3" stroke="#B57A4E" stroke-width="2"/>
-  <rect x="492" y="272" width="56" height="88" rx="8" fill="#6BAF5D"/>
-  <!-- Stacked Material Blocks (Bricks, Timber, Steel) -->
-  <g transform="translate(115, 290)">
-    <rect x="0" y="48" width="74" height="34" rx="6" fill="#B57A4E"/>
-    <rect x="82" y="48" width="74" height="34" rx="6" fill="#9E653B"/>
-    <rect x="36" y="10" width="84" height="34" rx="6" fill="#6BAF5D"/>
-    <rect x="166" y="34" width="64" height="48" rx="6" fill="#F5E6D3" stroke="#B57A4E" stroke-width="2.5"/>
+
+  <!-- Flat engineering canvas -->
+  <rect width="760" height="520" rx="10" fill="#F4F6F8"/>
+  <rect width="760" height="520" rx="10" fill="url(#engGrid)" opacity="0.7"/>
+
+  <!-- Main Card: AI Material Quality Inspection -->
+  <g transform="translate(36, 34)">
+    <rect width="440" height="284" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+    <rect width="440" height="44" rx="8" fill="#0F172A"/>
+    <rect y="36" width="440" height="8" fill="#0F172A"/>
+    <text x="20" y="27" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">AI MATERIAL QUALITY REPORT</text>
+    <rect x="318" y="11" width="104" height="22" rx="4" fill="#DCFCE7"/>
+    <text x="370" y="26" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#166534">GOOD • 92/100</text>
+
+    <!-- Sample Scan Frame -->
+    <rect x="20" y="62" width="170" height="198" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+    <!-- Bricks -->
+    <rect x="40" y="168" width="60" height="25" rx="3" fill="#B45309"/>
+    <rect x="106" y="168" width="60" height="25" rx="3" fill="#92400E"/>
+    <rect x="72" y="138" width="62" height="25" rx="3" fill="#D97706"/>
+    <!-- TMT Steel Bar -->
+    <rect x="40" y="102" width="126" height="12" rx="3" fill="#475569"/>
+    <line x1="56" y1="102" x2="56" y2="114" stroke="#94A3B8" stroke-width="2"/>
+    <line x1="80" y1="102" x2="80" y2="114" stroke="#94A3B8" stroke-width="2"/>
+    <line x1="104" y1="102" x2="104" y2="114" stroke="#94A3B8" stroke-width="2"/>
+    <line x1="128" y1="102" x2="128" y2="114" stroke="#94A3B8" stroke-width="2"/>
+    <line x1="152" y1="102" x2="152" y2="114" stroke="#94A3B8" stroke-width="2"/>
+    <!-- Inspection Corners -->
+    <path d="M32 88 L32 76 L44 76 M164 76 L176 76 L176 88 M32 228 L32 240 L44 240 M164 240 L176 240 L176 228" stroke="#15803D" stroke-width="2"/>
+    <text x="105" y="224" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#475569">Brick &amp; Steel Batch</text>
+
+    <!-- Checklist -->
+    <text x="208" y="78" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="11" font-weight="700" fill="#475569">SURFACE &amp; STRUCTURAL CHECKS</text>
+
+    <rect x="208" y="90" width="212" height="40" rx="5" fill="#F8FAFC" stroke="#D8E0E8"/>
+    <rect x="220" y="102" width="16" height="16" rx="3" fill="#DCFCE7"/>
+    <path d="M224 110 L227 113 L233 107" stroke="#15803D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="246" y="107" font-family="Inter, sans-serif" font-size="11.5" font-weight="600" fill="#0F172A">Cracks &amp; Fractures</text>
+    <text x="246" y="122" font-family="Inter, sans-serif" font-size="10.5" fill="#166534">Clear (0.4% edge density)</text>
+
+    <rect x="208" y="138" width="212" height="40" rx="5" fill="#F8FAFC" stroke="#D8E0E8"/>
+    <rect x="220" y="150" width="16" height="16" rx="3" fill="#DCFCE7"/>
+    <path d="M224 158 L227 161 L233 155" stroke="#15803D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="246" y="155" font-family="Inter, sans-serif" font-size="11.5" font-weight="600" fill="#0F172A">Rust &amp; Oxidation</text>
+    <text x="246" y="170" font-family="Inter, sans-serif" font-size="10.5" fill="#166534">Pass (No surface corrosion)</text>
+
+    <rect x="208" y="186" width="212" height="40" rx="5" fill="#F8FAFC" stroke="#D8E0E8"/>
+    <rect x="220" y="198" width="16" height="16" rx="3" fill="#DBEAFE"/>
+    <text x="228" y="210" text-anchor="middle" font-family="Inter, sans-serif" font-size="9" font-weight="700" fill="#1E3A8A">ML</text>
+    <text x="246" y="203" font-family="Inter, sans-serif" font-size="11.5" font-weight="600" fill="#0F172A">Chipping &amp; Spalling</text>
+    <text x="246" y="218" font-family="Inter, sans-serif" font-size="10.5" fill="#1E3A8A">Grade-A Reuse Approved</text>
+
+    <text x="208" y="248" font-family="Inter, sans-serif" font-size="10.5" fill="#475569">Bricks • Steel • Cement • Sand • Doors</text>
   </g>
-  <!-- Rolling Green Hills -->
-  <path d="M0 375 C160 330, 290 410, 460 365 C580 335, 675 355, 760 340 L760 520 L0 520 Z" fill="url(#hillGreen)"/>
-  <path d="M0 420 C210 385, 410 445, 760 390 L760 520 L0 520 Z" fill="#5B9B4E" opacity="0.55"/>
-  <!-- Blocky Tree matching reference -->
-  <rect x="642" y="270" width="24" height="92" rx="6" fill="#8C5934"/>
-  <rect x="602" y="196" width="104" height="84" rx="16" fill="#6BAF5D"/>
-  <rect x="618" y="176" width="72" height="36" rx="12" fill="#80C671"/>
-  <!-- Floating Eco Badge -->
-  <g transform="translate(86, 146)">
-    <rect width="176" height="54" rx="27" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="2"/>
-    <circle cx="28" cy="27" r="14" fill="#EAF4E7"/>
-    <path d="M22 27 L27 32 L35 22" stroke="#6BAF5D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="52" y="24" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="700" fill="#6B7280">REUSE SAVINGS</text>
-    <text x="52" y="40" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#1F2937">Up to 45% Off</text>
+
+  <!-- Top-Right Card: ML Price Estimator -->
+  <g transform="translate(496, 34)">
+    <rect width="228" height="176" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+    <rect x="16" y="16" width="118" height="20" rx="4" fill="#EFF6FF"/>
+    <text x="75" y="30" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" font-weight="700" fill="#1E3A8A">ML PRICE BENCHMARK</text>
+    <text x="16" y="64" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="22" font-weight="800" fill="#0F172A">₹18 – ₹22</text>
+    <text x="16" y="82" font-family="Inter, sans-serif" font-size="11" fill="#475569">Recommended resale / unit</text>
+    <rect x="16" y="102" width="196" height="54" rx="5" fill="#F8FAFC" stroke="#E2E8F0"/>
+    <rect x="28" y="128" width="22" height="16" rx="2" fill="#CBD5E1"/>
+    <rect x="58" y="118" width="22" height="26" rx="2" fill="#93C5FD"/>
+    <rect x="88" y="112" width="22" height="32" rx="2" fill="#15803D"/>
+    <rect x="118" y="116" width="22" height="28" rx="2" fill="#86EFAC"/>
+    <text x="150" y="133" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#166534">-38% Cost</text>
+  </g>
+
+  <!-- Bottom-Left Card: Stock & Procurement -->
+  <g transform="translate(36, 338)">
+    <rect width="348" height="146" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+    <text x="20" y="30" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Verified Stock &amp; Direct Offers</text>
+    <text x="20" y="49" font-family="Inter, sans-serif" font-size="11.5" fill="#475569">Compare batches, negotiate unit rates, confirm dispatch</text>
+    <rect x="20" y="68" width="64" height="24" rx="4" fill="#ECFDF5" stroke="#A7F3D0"/>
+    <text x="52" y="84" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#166534">Bricks</text>
+    <rect x="92" y="68" width="76" height="24" rx="4" fill="#EFF6FF" stroke="#BFDBFE"/>
+    <text x="130" y="84" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#1E3A8A">TMT Steel</text>
+    <rect x="176" y="68" width="70" height="24" rx="4" fill="#FFFBEB" stroke="#FDE68A"/>
+    <text x="211" y="84" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#92400E">Cement</text>
+    <rect x="254" y="68" width="62" height="24" rx="4" fill="#F1F5F9" stroke="#CBD5E1"/>
+    <text x="285" y="84" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#334155">Doors</text>
+    <text x="20" y="120" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#15803D">14 Categories • Direct Contractor Listings</text>
+  </g>
+
+  <!-- Bottom-Right Card: Logistics & Fleet -->
+  <g transform="translate(404, 230)">
+    <rect width="320" height="254" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+    <text x="20" y="30" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Site Logistics &amp; Transport</text>
+    <rect x="20" y="44" width="280" height="136" rx="6" fill="#F4F6F8" stroke="#E2E8F0"/>
+    <path d="M20 100 L300 122" stroke="#CBD5E1" stroke-width="6"/>
+    <path d="M112 44 L148 180" stroke="#CBD5E1" stroke-width="5"/>
+    <path d="M74 134 L156 88 L238 98" stroke="#15803D" stroke-width="2.5" stroke-dasharray="6 4"/>
+    <circle cx="74" cy="134" r="7" fill="#15803D"/>
+    <circle cx="238" cy="98" r="7" fill="#B45309"/>
+    <rect x="20" y="194" width="280" height="44" rx="6" fill="#F8FAFC" stroke="#D8E0E8"/>
+    <text x="34" y="213" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">Tipper &amp; Mini Truck Dispatch</text>
+    <text x="34" y="229" font-family="Inter, sans-serif" font-size="10.5" fill="#475569">4.2 km away • Agreed fare tracking</text>
   </g>
 </svg>
-
