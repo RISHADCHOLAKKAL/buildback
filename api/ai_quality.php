@@ -20,11 +20,14 @@ if (isset($up['error'])) {
 $relPath = $up['path'];
 $absPath = ROOT_PATH . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relPath);
 $materialId = !empty($_POST['material_id']) ? (int)$_POST['material_id'] : null;
+$rawType = strtolower(trim((string)($_POST['material_type'] ?? 'auto')));
+$allowedTypes = ['auto', 'brick', 'steel', 'sand', 'concrete', 'timber', 'tile'];
+$materialType = in_array($rawType, $allowedTypes, true) ? $rawType : 'auto';
 
 $python = find_python_bin();
 $script = ROOT_PATH . DIRECTORY_SEPARATOR . 'ai' . DIRECTORY_SEPARATOR . 'quality_analyzer.py';
 
-$cmd = escapeshellarg($python) . ' ' . escapeshellarg($script) . ' ' . escapeshellarg($absPath);
+$cmd = escapeshellarg($python) . ' ' . escapeshellarg($script) . ' ' . escapeshellarg($absPath) . ' ' . escapeshellarg($materialType);
 $descriptors = [
     0 => ['pipe', 'r'],
     1 => ['pipe', 'w'],
@@ -82,6 +85,7 @@ json_response([
         'id' => $reportId,
         'image_url' => asset_url($relPath),
         'status' => $status,
+        'is_good' => (bool)($result['is_good'] ?? ($cond === 'Good')),
         'estimated_condition' => $cond,
         'quality_score' => $score,
         'detected_defects' => $result['detected_defects'] ?? [],

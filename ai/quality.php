@@ -44,7 +44,22 @@ require_once __DIR__ . '/../includes/header.php';
         <form id="qualityForm" onsubmit="runQualityAnalysis(event)" enctype="multipart/form-data">
           <div class="form-group">
             <label class="form-label">Material Image (JPG, PNG, max 5MB)</label>
-            <input type="file" name="image" id="qualityImageInput" class="form-control" accept=".jpg,.jpeg,.png" required>
+            <input type="file" name="image" id="qualityImageInput" class="form-control" accept=".jpg,.jpeg,.png" onchange="previewQualityImage(this)" required>
+            <div id="qualityPreviewWrap" style="display:none;margin-top:10px;">
+              <img id="qualityPreviewImg" alt="Selected material preview" style="width:100%;max-height:190px;object-fit:cover;border-radius:12px;border:1px solid var(--bb-border);">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Material Type (Optional)</label>
+            <select name="material_type" class="form-select">
+              <option value="auto">Auto-Detect Material</option>
+              <option value="brick">Brick / Masonry</option>
+              <option value="steel">Steel / Rebar</option>
+              <option value="sand">Sand / Aggregate</option>
+              <option value="concrete">Concrete / Blocks</option>
+              <option value="tile">Tiles / Flooring</option>
+              <option value="timber">Timber / Wood</option>
+            </select>
           </div>
           <?php if ($myMaterials): ?>
             <div class="form-group">
@@ -95,6 +110,17 @@ require_once __DIR__ . '/../includes/header.php';
 </main>
 
 <script>
+function previewQualityImage(input) {
+  const wrap = document.getElementById('qualityPreviewWrap');
+  const img = document.getElementById('qualityPreviewImg');
+  if (input.files && input.files[0]) {
+    img.src = URL.createObjectURL(input.files[0]);
+    wrap.style.display = 'block';
+  } else {
+    wrap.style.display = 'none';
+  }
+}
+
 async function runQualityAnalysis(e) {
   e.preventDefault();
   const btn = document.getElementById('analyzeBtn');
@@ -113,12 +139,23 @@ async function runQualityAnalysis(e) {
       : '<span class="badge badge-green">No major visible defects detected</span>';
 
     const m = r.metrics || {};
+    const isGood = r.estimated_condition === 'Good';
+    const verdictLabel = isGood
+      ? 'Good (No Major Damage)'
+      : (r.estimated_condition === 'Average' ? 'Average (Minor Wear)' : 'Not Good — Damaged');
+    const engineLabel = m.model_used === 'cv_heuristic_fallback'
+      ? 'CV Heuristic Fallback'
+      : (m.model_used ? `ML Model (${escapeHtml(m.model_used)})` : 'AI Inspection');
+
     box.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <span class="badge ${r.estimated_condition === 'Good' ? 'badge-green' : (r.estimated_condition === 'Average' ? 'badge-sand' : 'badge-terracotta')}">
-          Condition: ${escapeHtml(r.estimated_condition)}
-        </span>
-        <strong style="font-size:1.3rem;color:var(--bb-green-text);">${r.quality_score !== null ? r.quality_score + ' / 100' : 'Unavailable'}</strong>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span class="badge ${isGood ? 'badge-green' : (r.estimated_condition === 'Average' ? 'badge-sand' : 'badge-terracotta')}">
+            ${verdictLabel}
+          </span>
+          <span class="badge badge-neutral" style="font-size:0.74rem;">${engineLabel}</span>
+        </div>
+        <strong style="font-size:1.3rem;color:${isGood ? 'var(--bb-green-text)' : '#B91C1C'};">${r.quality_score !== null ? r.quality_score + ' / 100' : 'Unavailable'}</strong>
       </div>
       <div style="display:flex;gap:14px;margin-bottom:12px;align-items:center;">
         <img src="${r.image_url}" style="width:110px;height:110px;border-radius:12px;object-fit:cover;border:1px solid var(--bb-border);">
@@ -127,13 +164,19 @@ async function runQualityAnalysis(e) {
           <div style="font-size:0.78rem;color:var(--bb-muted);">Date: ${escapeHtml(r.analyzed_at)}</div>
         </div>
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">${defectsHtml}</div>
+      <div style="margin-bottom:12px;">
+        <div style="font-size:0.78rem;font-weight:600;color:var(--bb-muted);margin-bottom:6px;">
+          ${isGood ? 'Inspection Findings:' : 'Detected Damage / Defects:'}
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">${defectsHtml}</div>
+      </div>
       ${m.analyzed_resolution ? `
         <div style="font-size:0.78rem;color:var(--bb-muted);background:#F9FAFB;padding:10px;border-radius:10px;">
           Resolution: ${escapeHtml(m.analyzed_resolution)} &bull;
           Crack Edge %: ${m.sharp_crack_edge_pct}% &bull;
           Rust %: ${m.rust_coverage_pct}% &bull;
           Voids/Chipping %: ${m.void_chipping_pct}%
+          ${m.predicted_class ? ` &bull; Class: ${escapeHtml(m.predicted_class)} (${m.prediction_confidence_pct}%)` : ''}
         </div>` : ''}
     `;
   } catch (err) {

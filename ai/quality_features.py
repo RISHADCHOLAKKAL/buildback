@@ -1,0 +1,389 @@
+#!/usr/bin/env python3
+"""
+Shared image loading, defect-label mapping, and CV feature extraction
+for BuildBack Material Quality Inspection (training & inference).
+"""
+
+import ctypes
+from ctypes import wintypes
+import os
+import numpy as np
+
+
+# Canonical label metadata used by both local sklearn training and ONNX CNN training/inference.
+# Any folder name in ai/dataset/ matching these keys (or prefixed with material__, e.g. brick__damaged_cracks)
+# is automatically mapped to BuildBack's quality_reports schema.
+CLASS_METADATA = {
+    "good": {
+        "condition": "Good",
+        "is_good": True,
+        "defect_type": None,
+        "defect_label": None,
+        "base_score": 90.0,
+    },
+    "average_wear": {
+        "condition": "Average",
+        "is_good": False,
+        "defect_type": "surface_damage",
+        "defect_label": "Minor Surface Wear / Weathering",
+        "base_score": 62.0,
+    },
+    "damaged_cracks": {
+        "condition": "Damaged",
+        "is_good": False,
+        "defect_type": "cracks",
+        "defect_label": "Visible Cracks / Structural Fractures",
+        "base_score": 30.0,
+    },
+    "damaged_rust": {
+        "condition": "Damaged",
+        "is_good": False,
+        "defect_type": "rust",
+        "defect_label": "Surface Rust / Corrosion Patches",
+        "base_score": 32.0,
+    },
+    "damaged_broken": {
+        "condition": "Damaged",
+        "is_good": False,
+        "defect_type": "broken_parts",
+        "defect_label": "Broken Edges / Chipping / Spalling",
+        "base_score": 25.0,
+    },
+    "damaged_impure": {
+        "condition": "Damaged",
+        "is_good": False,
+        "defect_type": "contamination",
+        "defect_label": "Impurity / Silt / Moisture Staining",
+        "base_score": 35.0,
+    },
+}
+
+
+def resolve_class_metadata(label_name: str) -> dict:
+    """Resolve any folder/class name (including custom names) to BuildBack condition & damage info."""
+    norm = label_name.strip().lower().replace("-", "_").replace(" ", "_")
+    # Support material-prefixed folders such as brick__damaged_cracks or steel__good
+    if "__" in norm:
+        norm = norm.split("__", 1)[1]
+
+    if norm in CLASS_METADATA:
+        return dict(CLASS_METADATA[norm], canonical_class=norm)
+
+    # Keyword inference for custom user dataset folders (e.g., "cracked", "good_brick", "rusted_steel")
+    if any(k in norm for k in ("good", "clean", "intact", "ok", "pass", "normal", "healthy")):
+        return dict(CLASS_METADATA["good"], canonical_class=norm)
+    if any(k in norm for k in ("crack", "fracture", "split", "crazing")):
+        return dict(CLASS_METADATA["damaged_cracks"], canonical_class=norm)
+    if any(k in norm for k in ("rust", "corros", "oxid", "scale")):
+        return dict(CLASS_METADATA["damaged_rust"], canonical_class=norm)
+    if any(k in norm for k in ("broken", "chip", "spall", "pit", "hole", "void", "defect", "damage")):
+        return dict(CLASS_METADATA["damaged_broken"], canonical_class=norm)
+    if any(k in norm for k in ("impur", "silt", "dirty", "stain", "damp", "wet", "mold", "mud")):
+        return dict(CLASS_METADATA["damaged_impure"], canonical_class=norm)
+    if any(k in norm for k in ("wear", "average", "minor", "scratch", "fair")):
+        return dict(CLASS_METADATA["average_wear"], canonical_class=norm)
+
+    return {
+        "canonical_class": norm,
+        "condition": "Damaged",
+        "is_good": False,
+        "defect_type": "surface_damage",
+        "defect_label": f"Detected Issue ({label_name})",
+        "base_score": 40.0,
+    }
+
+
+def load_image_rgb(image_path: str, max_dim: int = 512) -> np.ndarray:
+    """Load an image file as an RGB uint8 NumPy array (downsampled to max_dim)."""
+    if not os.path.isfile(image_path):
+        raise FileNotFoundError("Image file does not exist.")
+
+    try:
+        from PIL import Image
+        with Image.open(image_path) as im:
+            im = im.convert("RGB")
+            im.thumbnail((max_dim, max_dim))
+            return np.asarray(im, dtype=np.uint8)
+    except ImportError:
+        pass
+
+    try:
+        import cv2
+        bgr = cv2.imread(image_path, cv2.IMREAD_COLOR)
+        if bgr is not None:
+            h, w = bgr.shape[:2]
+            scale = min(1.0, float(max_dim) / max(h, w))
+            if scale < 1.0:
+                bgr = cv2.resize(bgr, (max(1, int(w * scale)), max(1, int(h * scale))))
+            return cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+    except ImportError:
+        pass
+
+    return _load_image_gdiplus(image_path, max_dim=max_dim)
+
+
+def _load_image_gdiplus(image_path: str, max_dim: int = 512) -> np.ndarray:
+    if os.name != "nt":
+        raise RuntimeError("No image decoder available (Pillow/OpenCV not installed).")
+
+    gdiplus = ctypes.windll.gdiplus
+
+    class GdiplusStartupInput(ctypes.Structure):
+        _fields_ = [
+            ("GdiplusVersion", ctypes.c_uint32),
+            ("DebugEventCallback", ctypes.c_void_p),
+            ("SuppressBackgroundThread", wintypes.BOOL),
+            ("SuppressExternalCodecs", wintypes.BOOL),
+        ]
+
+    class BitmapData(ctypes.Structure):
+        _fields_ = [
+            ("Width", ctypes.c_uint32),
+            ("Height", ctypes.c_uint32),
+            ("Stride", ctypes.c_int32),
+            ("PixelFormat", ctypes.c_int32),
+            ("Scan0", ctypes.c_void_p),
+            ("Reserved", ctypes.c_void_p),
+        ]
+
+    class Rect(ctypes.Structure):
+        _fields_ = [
+            ("X", ctypes.c_int32),
+            ("Y", ctypes.c_int32),
+            ("Width", ctypes.c_int32),
+            ("Height", ctypes.c_int32),
+        ]
+
+    token = ctypes.c_void_p()
+    startup = GdiplusStartupInput(1, None, False, False)
+    if gdiplus.GdiplusStartup(ctypes.byref(token), ctypes.byref(startup), None) != 0:
+        raise RuntimeError("GDI+ startup failed.")
+
+    bitmap = ctypes.c_void_p()
+    try:
+        status = gdiplus.GdipCreateBitmapFromFile(ctypes.c_wchar_p(os.path.abspath(image_path)), ctypes.byref(bitmap))
+        if status != 0 or not bitmap:
+            raise RuntimeError(f"Unsupported or unreadable image format (GDI+ status {status}).")
+
+        w = ctypes.c_uint32()
+        h = ctypes.c_uint32()
+        gdiplus.GdipGetImageWidth(bitmap, ctypes.byref(w))
+        gdiplus.GdipGetImageHeight(bitmap, ctypes.byref(h))
+        width, height = int(w.value), int(h.value)
+        if width <= 0 or height <= 0:
+            raise RuntimeError("Invalid image dimensions.")
+
+        PixelFormat24bppRGB = 0x21808
+        rect = Rect(0, 0, width, height)
+        bdata = BitmapData()
+        lock_status = gdiplus.GdipBitmapLockBits(
+            bitmap, ctypes.byref(rect), 1, PixelFormat24bppRGB, ctypes.byref(bdata)
+        )
+        if lock_status != 0:
+            raise RuntimeError("Failed to lock image pixel buffer.")
+
+        try:
+            stride = abs(int(bdata.Stride))
+            buf_size = stride * height
+            raw = (ctypes.c_uint8 * buf_size).from_address(bdata.Scan0)
+            arr = np.frombuffer(raw, dtype=np.uint8).reshape((height, stride))
+            bgr = arr[:, : width * 3].reshape((height, width, 3))
+            rgb = bgr[:, :, ::-1].copy()
+        finally:
+            gdiplus.GdipBitmapUnlockBits(bitmap, ctypes.byref(bdata))
+
+        cur_max = max(height, width)
+        if cur_max > max_dim:
+            step = int(np.ceil(cur_max / float(max_dim)))
+            rgb = rgb[::step, ::step, :]
+        return rgb
+    finally:
+        if bitmap:
+            gdiplus.GdipDisposeImage(bitmap)
+        gdiplus.GdiplusShutdown(token)
+
+
+def rgb_to_hsv(rgb: np.ndarray):
+    arr = rgb.astype(np.float32) / 255.0
+    r, g, b = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
+    cmax = np.max(arr, axis=2)
+    cmin = np.min(arr, axis=2)
+    delta = cmax - cmin
+
+    h = np.zeros_like(cmax)
+    mask = delta > 1e-6
+    r_mask = mask & (cmax == r)
+    g_mask = mask & (cmax == g)
+    b_mask = mask & (cmax == b)
+
+    h[r_mask] = 60.0 * (((g[r_mask] - b[r_mask]) / delta[r_mask]) % 6.0)
+    h[g_mask] = 60.0 * (((b[g_mask] - r[g_mask]) / delta[g_mask]) + 2.0)
+    h[b_mask] = 60.0 * (((r[b_mask] - g[b_mask]) / delta[b_mask]) + 4.0)
+
+    s = np.where(cmax > 1e-6, delta / (cmax + 1e-6), 0.0)
+    v = cmax
+    return h, s, v
+
+
+def compute_cv_signals(rgb: np.ndarray) -> dict:
+    """Compute core computer-vision defect indicators used by both ML features and heuristic fallback."""
+    h_px, w_px, _ = rgb.shape
+    gray = (0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]) / 255.0
+
+    padded = np.pad(gray, 1, mode="edge")
+    gx = (
+        -padded[:-2, :-2] + padded[:-2, 2:]
+        - 2.0 * padded[1:-1, :-2] + 2.0 * padded[1:-1, 2:]
+        - padded[2:, :-2] + padded[2:, 2:]
+    )
+    gy = (
+        -padded[:-2, :-2] - 2.0 * padded[:-2, 1:-1] - padded[:-2, 2:]
+        + padded[2:, :-2] + 2.0 * padded[2:, 1:-1] + padded[2:, 2:]
+    )
+    grad_mag = np.sqrt(gx * gx + gy * gy)
+    laplacian = np.abs(
+        padded[:-2, 1:-1] + padded[2:, 1:-1] + padded[1:-1, :-2] + padded[1:-1, 2:] - 4.0 * gray
+    )
+
+    sharp_edge_ratio = float(np.mean((grad_mag > 0.35) & (laplacian > 0.14)))
+    mean_grad = float(np.mean(grad_mag))
+
+    hue, sat, val = rgb_to_hsv(rgb)
+    rust_mask = (hue >= 6.0) & (hue <= 32.0) & (sat >= 0.30) & (val >= 0.15) & (val <= 0.80)
+    rust_pct = float(np.mean(rust_mask) * 100.0)
+
+    void_mask = (val < 0.13) & (grad_mag > 0.18)
+    void_pct = float(np.mean(void_mask) * 100.0)
+
+    moisture_mask = (val < 0.32) & (sat < 0.25) & (grad_mag < 0.12)
+    moisture_pct = float(np.mean(moisture_mask) * 100.0)
+
+    efflorescence_mask = (val > 0.82) & (sat < 0.14)
+    efflorescence_pct = float(np.mean(efflorescence_mask) * 100.0)
+
+    bh = max(4, h_px // 8)
+    bw = max(4, w_px // 8)
+    block_stds = []
+    for r0 in range(0, h_px - bh + 1, bh):
+        for c0 in range(0, w_px - bw + 1, bw):
+            patch = gray[r0 : r0 + bh, c0 : c0 + bw]
+            block_stds.append(float(np.std(patch)))
+    texture_variance = float(np.mean(block_stds)) if block_stds else float(np.std(gray))
+    texture_max = float(np.max(block_stds)) if block_stds else float(np.std(gray))
+    hotspot_blocks = float(np.mean(np.array(block_stds) > 0.18) * 100.0) if block_stds else 0.0
+
+    return {
+        "h_px": h_px,
+        "w_px": w_px,
+        "gray": gray,
+        "grad_mag": grad_mag,
+        "laplacian": laplacian,
+        "hue": hue,
+        "sat": sat,
+        "val": val,
+        "sharp_edge_ratio": sharp_edge_ratio,
+        "mean_grad": mean_grad,
+        "rust_pct": rust_pct,
+        "void_pct": void_pct,
+        "moisture_pct": moisture_pct,
+        "efflorescence_pct": efflorescence_pct,
+        "texture_variance": texture_variance,
+        "texture_max": texture_max,
+        "hotspot_blocks": hotspot_blocks,
+    }
+
+
+def extract_ml_features(rgb: np.ndarray) -> np.ndarray:
+    """
+    Extract a fixed-length (54-dim) feature vector from an RGB image for scikit-learn training & inference.
+    Combines color distribution (RGB/HSV), Sobel/Laplacian crack descriptors, Canny edge density,
+    block texture irregularity, and 2D FFT high-frequency grain energy.
+    """
+    try:
+        import cv2
+        work_rgb = cv2.resize(rgb, (224, 224), interpolation=cv2.INTER_AREA)
+    except ImportError:
+        work_rgb = rgb
+
+    sig = compute_cv_signals(work_rgb)
+    gray = sig["gray"]
+    grad_mag = sig["grad_mag"]
+    lap = sig["laplacian"]
+    hue = sig["hue"]
+    sat = sig["sat"]
+    val = sig["val"]
+
+    feats = []
+
+    # 1. RGB normalized channel stats (6)
+    rgb_f = work_rgb.astype(np.float32) / 255.0
+    for ch in range(3):
+        feats.append(float(np.mean(rgb_f[:, :, ch])))
+        feats.append(float(np.std(rgb_f[:, :, ch])))
+
+    # 2. HSV quantiles & stats (9)
+    for arr in (hue / 360.0, sat, val):
+        feats.append(float(np.mean(arr)))
+        feats.append(float(np.std(arr)))
+        feats.append(float(np.percentile(arr, 90) - np.percentile(arr, 10)))
+
+    # 3. Hue 8-bin histogram + Saturation 4-bin histogram (12)
+    hue_hist, _ = np.histogram(hue.ravel(), bins=8, range=(0.0, 360.0), density=True)
+    sat_hist, _ = np.histogram(sat.ravel(), bins=4, range=(0.0, 1.0), density=True)
+    feats.extend((hue_hist * 45.0).tolist())
+    feats.extend((sat_hist * 0.25).tolist())
+
+    # 4. Crack & Edge descriptors (9)
+    feats.extend([
+        sig["sharp_edge_ratio"],
+        sig["mean_grad"],
+        float(np.std(grad_mag)),
+        float(np.percentile(grad_mag, 95)),
+        float(np.mean(lap)),
+        float(np.percentile(lap, 95)),
+        float(np.mean(grad_mag > 0.20)),
+        float(np.mean(grad_mag > 0.45)),
+        float(np.mean(lap > 0.20)),
+    ])
+
+    # 5. OpenCV Canny multi-scale edge density & dark-contour ratio (4)
+    try:
+        import cv2
+        gray_u8 = (gray * 255.0).astype(np.uint8)
+        edges_fine = cv2.Canny(gray_u8, 60, 150)
+        edges_coarse = cv2.Canny(cv2.GaussianBlur(gray_u8, (5, 5), 0), 80, 200)
+        feats.append(float(np.mean(edges_fine > 0)))
+        feats.append(float(np.mean(edges_coarse > 0)))
+        # Lab a*/b* color shift (helps distinguish rust/red-brick/clean-sand/cement)
+        lab = cv2.cvtColor(work_rgb, cv2.COLOR_RGB2LAB).astype(np.float32) / 255.0
+        feats.append(float(np.mean(lab[:, :, 1])))
+        feats.append(float(np.mean(lab[:, :, 2])))
+    except ImportError:
+        feats.extend([sig["sharp_edge_ratio"], sig["mean_grad"], 0.5, 0.5])
+
+    # 6. Texture, granularity & FFT frequency descriptors (10)
+    feats.extend([
+        sig["texture_variance"],
+        sig["texture_max"],
+        sig["hotspot_blocks"] / 100.0,
+        sig["rust_pct"] / 100.0,
+        sig["void_pct"] / 100.0,
+        sig["moisture_pct"] / 100.0,
+        sig["efflorescence_pct"] / 100.0,
+    ])
+
+    # Local horizontal/vertical pixel difference + FFT high-freq energy (3)
+    dx = np.abs(gray[:, 1:] - gray[:, :-1])
+    dy = np.abs(gray[1:, :] - gray[:-1, :])
+    feats.append(float(np.mean(dx) + np.mean(dy)) * 0.5)
+    feats.append(float(np.std(dx) + np.std(dy)) * 0.5)
+
+    fft = np.abs(np.fft.fftshift(np.fft.fft2(gray - np.mean(gray))))
+    cy, cx = fft.shape[0] // 2, fft.shape[1] // 2
+    r_inner = min(cy, cx) // 4
+    yy, xx = np.ogrid[: fft.shape[0], : fft.shape[1]]
+    high_mask = ((yy - cy) ** 2 + (xx - cx) ** 2) > (r_inner ** 2)
+    total_energy = float(np.sum(fft)) + 1e-8
+    feats.append(float(np.sum(fft[high_mask]) / total_energy))
+
+    return np.asarray(feats, dtype=np.float32)
