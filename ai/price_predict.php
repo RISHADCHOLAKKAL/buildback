@@ -24,9 +24,16 @@ if (is_file($csvPath)) {
 
 $pageTitle = 'ML Price Prediction & Demand Analysis — BuildBack';
 $activeNav = 'ai';
+$sidebarActive = 'ai_price';
 require_once __DIR__ . '/../includes/header.php';
 ?>
+<?php if (current_user()): ?>
+<div class="bb-container bb-dashboard-wrap">
+  <?php require_once __DIR__ . '/../includes/sidebar.php'; ?>
+  <main style="min-width:0;">
+<?php else: ?>
 <main class="bb-container bb-page-shell">
+<?php endif; ?>
   <div style="display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:14px;margin-bottom:22px;">
     <div>
       <span class="eyebrow">Random Forest Regression</span>
@@ -146,7 +153,12 @@ require_once __DIR__ . '/../includes/header.php';
       </div>
     </div>
   </section>
+<?php if (current_user()): ?>
+  </main>
+</div>
+<?php else: ?>
 </main>
+<?php endif; ?>
 
 <script>
 const PRICE_SUBTYPES = <?= json_encode($subtypesMap) ?>;

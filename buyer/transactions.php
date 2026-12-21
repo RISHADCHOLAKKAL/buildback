@@ -50,10 +50,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->rollBack();
                 set_flash('error', 'Failed to confirm deal: ' . $e->getMessage());
             }
+        } elseif ($action === 'mark_seller_paid' && (int)$tx['buyer_id'] === $uid && $tx['status'] === 'confirmed') {
+            $method = $_POST['payment_method'] ?? 'Cash';
+            if (!in_array($method, ['Cash', 'UPI', 'Bank Transfer'], true)) $method = 'Cash';
+            $ref = trim($_POST['payment_reference'] ?? '');
+            $pdo->prepare("UPDATE transactions SET payment_method = ?, payment_status = 'marked_paid', payment_reference = ? WHERE id = ?")
+                ->execute([$method, $ref ?: null, $txId]);
+            create_notification(
+                (int)$tx['seller_id'],
+                'payment_marked',
+                'Buyer Marked Payment Sent',
+                'Buyer marked ' . format_currency($tx['total_amount']) . ' as paid via ' . $method . ' for ' . $tx['transaction_code'] . '. Please confirm receipt.',
+                BASE_URL . '/buyer/transactions.php'
+            );
+            set_flash('success', 'Payment marked as paid via ' . $method . '. Waiting for seller confirmation.');
+        } elseif ($action === 'confirm_seller_payment' && (int)$tx['seller_id'] === $uid && $tx['status'] === 'confirmed' && $tx['payment_status'] !== 'paid') {
+            $pdo->prepare("UPDATE transactions SET payment_status = 'paid', paid_at = NOW() WHERE id = ?")->execute([$txId]);
+            create_notification(
+                (int)$tx['buyer_id'],
+                'payment_confirmed',
+                'Seller Confirmed Payment!',
+                'Seller confirmed receiving ' . format_currency($tx['total_amount']) . ' for ' . $tx['transaction_code'] . '.',
+                BASE_URL . '/buyer/transactions.php'
+            );
+            set_flash('success', 'Payment confirmed as received! You can now mark the order Completed.');
         } elseif ($action === 'complete_deal' && $tx['status'] === 'confirmed') {
-            $pdo->prepare("UPDATE transactions SET status = 'completed', completed_at = NOW() WHERE id = ?")->execute([$txId]);
-            $pdo->prepare("UPDATE materials SET status = IF(available_stock <= 0, 'Sold', 'Available') WHERE id = ?")->execute([(int)$tx['material_id']]);
-            set_flash('success', 'Transaction marked as Completed!');
+            if (($tx['payment_status'] ?? 'unpaid') !== 'paid') {
+                set_flash('error', 'Seller payment must be confirmed as Paid before completing this order.');
+            } else {
+                $pdo->prepare("UPDATE transactions SET status = 'completed', completed_at = NOW() WHERE id = ?")->execute([$txId]);
+                $pdo->prepare("UPDATE materials SET status = IF(available_stock <= 0, 'Sold', 'Available') WHERE id = ?")->execute([(int)$tx['material_id']]);
+                set_flash('success', 'Transaction marked as Completed!');
+            }
         } elseif ($action === 'cancel_deal' && in_array($tx['status'], ['pending_confirmation', 'confirmed'], true)) {
             $pdo->prepare("UPDATE transactions SET status = 'cancelled' WHERE id = ?")->execute([$txId]);
             $pdo->prepare("UPDATE materials SET status = 'Available' WHERE id = ? AND status = 'Reserved'")->execute([(int)$tx['material_id']]);
@@ -87,6 +115,26 @@ $stmt = $pdo->prepare(
 $stmt->execute([$uid, $uid, $uid]);
 $transactions = $stmt->fetchAll();
 
+// Personal Payment & Earnings Statement CSV Export (Feature #15)
+if (($_GET['export'] ?? '') === 'csv') {
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="buildback_statement_' . date('Y-m-d') . '.csv"');
+    $out = fopen('php://output', 'w');
+    fputcsv($out, ['Order Code', 'Role', 'Material', 'Counterparty', 'Qty', 'Unit Price (INR)', 'Total Amount (INR)', 'Payment Method', 'Payment Status', 'Paid At', 'Order Status', 'Date']);
+    foreach ($transactions as $t) {
+        $roleLbl = ((int)$t['buyer_id'] === $uid) ? 'Buyer' : 'Seller';
+        $peer = ($roleLbl === 'Buyer') ? $t['seller_name'] : $t['buyer_name'];
+        fputcsv($out, [
+            $t['transaction_code'], $roleLbl, $t['material_title'], $peer,
+            $t['agreed_quantity'] . ' ' . $t['unit'], $t['agreed_unit_price'], $t['total_amount'],
+            $t['payment_method'] ?? 'Cash', $t['payment_status'] ?? 'unpaid', $t['paid_at'] ?? '',
+            $t['status'], $t['created_at'],
+        ]);
+    }
+    fclose($out);
+    exit;
+}
+
 $pageTitle = 'Transactions & Deal Confirmation — BuildBack';
 $sidebarActive = 'transactions';
 require_once __DIR__ . '/../includes/header.php';
@@ -94,10 +142,15 @@ require_once __DIR__ . '/../includes/header.php';
 <div class="bb-container bb-dashboard-wrap">
   <?php require_once __DIR__ . '/../includes/sidebar.php'; ?>
   <main style="display:flex;flex-direction:column;gap:20px;">
-    <div>
-      <span class="eyebrow">Deals &amp; Orders</span>
-      <h1 class="font-display" style="font-size:1.9rem;margin:6px 0 4px;">Transactions &amp; Deal Confirmation</h1>
-      <p style="margin:0;color:var(--bb-muted);">Confirm final agreed quantity &amp; price, track status, book transport, and rate sellers.</p>
+    <div style="display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:12px;">
+      <div>
+        <span class="eyebrow">Deals &amp; Orders</span>
+        <h1 class="font-display" style="font-size:1.9rem;margin:6px 0 4px;">Transactions &amp; Deal Confirmation</h1>
+        <p style="margin:0;color:var(--bb-muted);">Confirm final agreed quantity &amp; price, track status, book transport, and rate sellers.</p>
+      </div>
+      <?php if (!empty($transactions)): ?>
+        <a href="<?= BASE_URL ?>/buyer/transactions.php?export=csv" class="btn btn-secondary btn-sm">Download Statement CSV &darr;</a>
+      <?php endif; ?>
     </div>
 
     <?php if (empty($transactions)): ?>
@@ -116,6 +169,11 @@ require_once __DIR__ . '/../includes/header.php';
                 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                   <strong><?= e($tx['transaction_code']) ?></strong>
                   <span class="badge <?= status_badge_class($tx['status']) ?>"><?= e(ucwords(str_replace('_', ' ', $tx['status']))) ?></span>
+                  <?php $paySt = $tx['payment_status'] ?? 'unpaid'; ?>
+                  <span class="badge <?= status_badge_class($paySt) ?>">
+                    Payment: <?= e(ucwords(str_replace('_', ' ', $paySt))) ?>
+                    <?= !empty($tx['payment_method']) ? ' (' . e($tx['payment_method']) . ')' : '' ?>
+                  </span>
                   <span class="badge badge-neutral"><?= $isBuyer ? 'You are Buyer' : 'You are Seller' ?></span>
                 </div>
                 <h3 style="margin:6px 0 4px;font-size:1.12rem;">
@@ -149,7 +207,52 @@ require_once __DIR__ . '/../includes/header.php';
               </form>
             <?php endif; ?>
 
+            <?php if ($tx['status'] === 'confirmed'): ?>
+              <?php $paySt = $tx['payment_status'] ?? 'unpaid'; ?>
+              <div style="margin-top:14px;padding:12px 14px;background:var(--bb-bg);border:1px solid var(--bb-border);border-radius:12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                  <div>
+                    <strong style="font-size:0.88rem;">Material Payment (Buyer &rarr; Seller): <?= format_currency($tx['total_amount']) ?></strong>
+                    <div style="font-size:0.8rem;color:var(--bb-muted);">
+                      Status: <strong><?= e(ucwords(str_replace('_', ' ', $paySt))) ?></strong>
+                      <?php if (!empty($tx['payment_method'])): ?> &bull; Method: <?= e($tx['payment_method']) ?><?php endif; ?>
+                      <?php if (!empty($tx['payment_reference'])): ?> &bull; Ref: <?= e($tx['payment_reference']) ?><?php endif; ?>
+                      <?php if (!empty($tx['paid_at'])): ?> &bull; Paid: <?= e($tx['paid_at']) ?><?php endif; ?>
+                    </div>
+                  </div>
+
+                  <?php if ($isBuyer && $paySt === 'unpaid'): ?>
+                    <form method="post" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                      <?= csrf_field() ?>
+                      <input type="hidden" name="action" value="mark_seller_paid">
+                      <input type="hidden" name="tx_id" value="<?= (int)$tx['id'] ?>">
+                      <select name="payment_method" class="form-select" style="width:auto;padding:6px 10px;">
+                        <option value="Cash">Cash</option>
+                        <option value="UPI">UPI</option>
+                        <option value="Bank Transfer">Bank Transfer</option>
+                      </select>
+                      <input type="text" name="payment_reference" class="form-control" style="width:170px;padding:6px 10px;" placeholder="Ref / Cash note (opt)">
+                      <button type="submit" class="btn btn-primary btn-sm">Pay Seller (Mark Paid)</button>
+                    </form>
+                  <?php elseif ($isBuyer && $paySt === 'marked_paid'): ?>
+                    <span class="badge badge-sand">Waiting for seller confirmation</span>
+                  <?php elseif (!$isBuyer && $paySt !== 'paid'): ?>
+                    <form method="post">
+                      <?= csrf_field() ?>
+                      <input type="hidden" name="action" value="confirm_seller_payment">
+                      <input type="hidden" name="tx_id" value="<?= (int)$tx['id'] ?>">
+                      <button type="submit" class="btn btn-primary btn-sm">Confirm Payment Received</button>
+                    </form>
+                  <?php elseif ($paySt === 'paid'): ?>
+                    <span class="badge badge-green">Payment Verified &#10003;</span>
+                  <?php endif; ?>
+                </div>
+              </div>
+            <?php endif; ?>
+
             <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+              <a href="<?= BASE_URL ?>/pages/order_flow.php?tx_id=<?= (int)$tx['id'] ?>" class="btn btn-primary btn-sm">Open 4-Step Flow &rarr;</a>
+              <a href="<?= BASE_URL ?>/pages/receipt.php?tx_id=<?= (int)$tx['id'] ?>" target="_blank" class="btn btn-secondary btn-sm">Receipt &nearr;</a>
               <?php if (in_array($tx['status'], ['confirmed', 'completed'], true)): ?>
                 <a href="<?= BASE_URL ?>/transport/book.php?material_id=<?= (int)$tx['material_id'] ?>&transaction_id=<?= (int)$tx['id'] ?>" class="btn btn-secondary btn-sm">Book Transport</a>
               <?php endif; ?>
@@ -158,7 +261,7 @@ require_once __DIR__ . '/../includes/header.php';
                   <?= csrf_field() ?>
                   <input type="hidden" name="action" value="complete_deal">
                   <input type="hidden" name="tx_id" value="<?= (int)$tx['id'] ?>">
-                  <button type="submit" class="btn btn-primary btn-sm">Mark Completed</button>
+                  <button type="submit" class="btn btn-primary btn-sm" <?= ($tx['payment_status'] ?? 'unpaid') !== 'paid' ? 'disabled title="Confirm seller payment first"' : '' ?>>Mark Completed</button>
                 </form>
               <?php endif; ?>
               <?php if (in_array($tx['status'], ['pending_confirmation', 'confirmed'], true)): ?>

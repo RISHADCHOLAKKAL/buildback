@@ -37,6 +37,24 @@ document.addEventListener('DOMContentLoaded', () => {
       nav.classList.remove('open');
     }
   });
+
+  // Subtle scroll-reveal for cards and landing sections (respects reduced motion)
+  const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const targets = document.querySelectorAll('.bb-container section, .kpi-card, .bb-cat-tile');
+  if (!prefersReduced && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries, obs) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          obs.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.06, rootMargin: '0px 0px -20px 0px' });
+    targets.forEach(el => {
+      el.classList.add('bb-reveal');
+      io.observe(el);
+    });
+  }
 });
 
 async function bbFetch(url, options = {}) {

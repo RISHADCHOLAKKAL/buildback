@@ -4,9 +4,16 @@ require_once __DIR__ . '/../includes/functions.php';
 
 $pageTitle = 'FAQ, Help & Safety Guidelines — BuildBack';
 $activeNav = 'faq';
+$sidebarActive = 'faq';
 require_once __DIR__ . '/../includes/header.php';
 ?>
+<?php if (current_user()): ?>
+<div class="bb-container bb-dashboard-wrap">
+  <?php require_once __DIR__ . '/../includes/sidebar.php'; ?>
+  <main style="min-width:0;">
+<?php else: ?>
 <main class="bb-container bb-page-shell" style="max-width:960px;">
+<?php endif; ?>
   <div class="bb-surface-frame bb-card-body" style="padding:32px;margin-bottom:24px;">
     <span class="eyebrow">Platform Guide</span>
     <h1 class="font-display" style="font-size:2.1rem;margin:6px 0 8px;">Frequently Asked Questions &amp; Safety</h1>
@@ -43,6 +50,11 @@ require_once __DIR__ . '/../includes/header.php';
       <p style="margin:0;color:var(--bb-muted);">Visit <strong>Transport</strong> or click <strong>Book Transport</strong> on any confirmed deal. Enter pickup and delivery addresses, propose a fare, and negotiate directly with local tipper, lorry, or pickup van drivers.</p>
     </div>
   </div>
+<?php if (current_user()): ?>
+  </main>
+</div>
+<?php else: ?>
 </main>
+<?php endif; ?>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
 

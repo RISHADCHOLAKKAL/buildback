@@ -18,9 +18,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $bio = trim($_POST['bio'] ?? '');
         $lat = $_POST['latitude'] !== '' ? (float)$_POST['latitude'] : null;
         $lng = $_POST['longitude'] !== '' ? (float)$_POST['longitude'] : null;
-        $canBuy = ($user['role'] === 'driver') ? (int)$user['can_buy'] : (!empty($_POST['can_buy']) ? 1 : 0);
-        $canSell = ($user['role'] === 'driver') ? (int)$user['can_sell'] : (!empty($_POST['can_sell']) ? 1 : 0);
-        if ($user['role'] !== 'driver' && !$canBuy && !$canSell) {
+        $isLockedRole = in_array($user['role'], ['driver', 'admin'], true);
+        $canBuy = $isLockedRole ? 0 : (!empty($_POST['can_buy']) ? 1 : 0);
+        $canSell = $isLockedRole ? 0 : (!empty($_POST['can_sell']) ? 1 : 0);
+        if (!$isLockedRole && !$canBuy && !$canSell) {
             $canBuy = 1;
         }
 
@@ -58,6 +59,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($action === 'submit_verification') {
+        if ($user['role'] === 'admin') {
+            set_flash('error', 'Admin accounts do not require KYC verification.');
+            redirect(BASE_URL . '/pages/profile.php');
+        }
         $canVerifySeller = !empty($user['can_sell']);
         $canVerifyDriver = ($user['role'] === 'driver');
         if (!$canVerifySeller && !$canVerifyDriver) {
@@ -94,9 +99,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         set_flash('success', 'Verification request submitted for admin review.');
         redirect(BASE_URL . '/pages/profile.php');
     }
+
+    if ($action === 'deactivate_account' && $user['role'] !== 'admin') {
+        $confirmPwd = $_POST['deactivate_password'] ?? '';
+        if (!password_verify($confirmPwd, $user['password_hash'])) {
+            set_flash('error', 'Incorrect password. Account was not deactivated.');
+            redirect(BASE_URL . '/pages/profile.php#deactivate');
+        }
+        db()->prepare("UPDATE users SET account_status = 'suspended' WHERE id = ?")->execute([$userId]);
+        logout_user();
+        session_start();
+        set_flash('info', 'Your account has been deactivated. Contact support if you wish to reactivate it.');
+        redirect(BASE_URL . '/index.php');
+    }
 }
 
-$needsKyc = !empty($user['can_sell']) || ($user['role'] === 'driver');
+$isAdmin = ($user['role'] === 'admin');
+$needsKyc = !$isAdmin && (!empty($user['can_sell']) || ($user['role'] === 'driver'));
 $verifications = [];
 if ($needsKyc) {
     $verifStmt = db()->prepare("SELECT * FROM user_verifications WHERE user_id = ? AND verification_type IN ('seller', 'driver') ORDER BY created_at DESC");
@@ -127,7 +146,9 @@ require_once __DIR__ . '/../includes/header.php';
           <h1 class="font-display" style="font-size:1.65rem;margin:2px 0 4px;"><?= e($user['full_name']) ?></h1>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:0.84rem;color:var(--bb-muted);">
             <span><?= e($user['email']) ?></span>
-            <?php if (!empty($user['can_sell'])): ?>
+            <?php if ($isAdmin): ?>
+              <span class="badge badge-green">Platform Administrator</span>
+            <?php elseif (!empty($user['can_sell'])): ?>
               <span class="badge <?= $user['seller_verified'] ? 'badge-green' : 'badge-sand' ?>">Seller KYC: <?= $user['seller_verified'] ? 'Verified' : 'Pending' ?></span>
             <?php endif; ?>
             <?php if ($user['role'] === 'driver'): ?>
@@ -137,16 +158,19 @@ require_once __DIR__ . '/../includes/header.php';
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <?php if ($isAdmin): ?>
+          <a href="<?= BASE_URL ?>/admin/dashboard.php" class="btn btn-secondary btn-sm">Admin Dashboard &rarr;</a>
+        <?php endif; ?>
         <?php if ($needsKyc): ?>
           <a href="#kyc-verification" class="btn btn-terracotta btn-sm">KYC Verification</a>
         <?php endif; ?>
-        <?php if (!empty($user['can_sell'])): ?>
+        <?php if (!$isAdmin && !empty($user['can_sell'])): ?>
           <a href="<?= BASE_URL ?>/seller/dashboard.php" class="btn btn-secondary btn-sm">Seller Dashboard &rarr;</a>
         <?php endif; ?>
       </div>
     </div>
 
-    <?php if (!empty($user['can_sell']) && empty($user['seller_verified'])): ?>
+    <?php if (!$isAdmin && !empty($user['can_sell']) && empty($user['seller_verified'])): ?>
       <div class="bb-alert bb-alert-warning" style="margin-bottom:0;">
         <div>
           <strong>Seller KYC Verification Required for Verified Badge</strong>
@@ -163,7 +187,7 @@ require_once __DIR__ . '/../includes/header.php';
       <div style="margin-bottom:18px;">
         <span class="eyebrow">Contact Details</span>
         <h2 style="font-size:1.25rem;margin:4px 0 4px;">Profile &amp; Location</h2>
-        <p style="color:var(--bb-muted);margin:0;font-size:0.88rem;">Manage your contact info, buyer/seller access, and pickup coordinates.</p>
+        <p style="color:var(--bb-muted);margin:0;font-size:0.88rem;"><?= $isAdmin ? 'Manage your administrator contact details and profile photo.' : 'Manage your contact info, buyer/seller access, and pickup coordinates.' ?></p>
       </div>
 
       <form method="post" enctype="multipart/form-data">
@@ -212,7 +236,7 @@ require_once __DIR__ . '/../includes/header.php';
           <textarea name="bio" class="form-control" placeholder="Describe your company, contractor experience, or typical surplus materials..."><?= e($user['bio']) ?></textarea>
         </div>
 
-        <?php if ($user['role'] !== 'driver'): ?>
+        <?php if (!$isAdmin && $user['role'] !== 'driver'): ?>
           <div style="display:flex;gap:20px;margin-bottom:16px;flex-wrap:wrap;">
             <label style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:0.9rem;">
               <input type="checkbox" name="can_buy" value="1" <?= $user['can_buy'] ? 'checked' : '' ?>> Enable Buyer Features
@@ -323,6 +347,23 @@ require_once __DIR__ . '/../includes/header.php';
         <button type="submit" class="btn btn-secondary">Update Password</button>
       </form>
     </div>
+
+    <?php if ($user['role'] !== 'admin'): ?>
+    <!-- 4. Account Deactivation -->
+    <div class="bb-card bb-card-body" id="deactivate" style="border-color:rgba(220,38,38,0.28);">
+      <div style="margin-bottom:12px;">
+        <span class="eyebrow" style="color:#DC2626;">Danger Zone</span>
+        <h2 style="margin:4px 0 4px;font-size:1.15rem;">Deactivate Account</h2>
+        <p style="margin:0;font-size:0.86rem;color:var(--bb-muted);">Temporarily disable your BuildBack login. Your past order records and receipts remain safely archived for auditing.</p>
+      </div>
+      <form method="post" onsubmit="return confirm('Are you sure you want to deactivate your account? You will be signed out immediately.');" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="deactivate_account">
+        <input type="password" name="deactivate_password" class="form-control" style="max-width:260px;" required placeholder="Confirm your current password">
+        <button type="submit" class="btn btn-danger btn-sm">Deactivate My Account</button>
+      </form>
+    </div>
+    <?php endif; ?>
   </main>
 </div>
 

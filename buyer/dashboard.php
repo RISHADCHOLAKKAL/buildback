@@ -15,6 +15,9 @@ $bookingCount = (int)$pdo->query("SELECT COUNT(*) FROM transport_bookings WHERE 
 // Smart recommendations from actual user history
 $recs = get_smart_recommendations($uid, 4);
 
+// Newly listed materials so buyers immediately see fresh listings
+$latestListings = fetch_materials_list(['sort' => 'newest'], $uid, 4, 0);
+
 // Recently viewed materials
 $recentStmt = $pdo->prepare(
     "SELECT m.*, c.name AS category_name, u.full_name AS seller_name, u.seller_verified,
@@ -31,6 +34,19 @@ $recentStmt = $pdo->prepare(
 );
 $recentStmt->execute([$uid, $uid]);
 $recentlyViewed = $recentStmt->fetchAll();
+
+// Recent orders & payment status snapshot
+$myOrdersStmt = $pdo->prepare(
+    "SELECT t.id, t.transaction_code, t.total_amount, t.status, t.payment_status, t.payment_method, m.title AS material_title,
+            (SELECT tb.status FROM transport_bookings tb WHERE tb.transaction_id = t.id ORDER BY FIELD(tb.status,'Delivered','On the Way','Accepted','Requested','Cancelled'), tb.id DESC LIMIT 1) AS transport_status
+     FROM transactions t
+     INNER JOIN materials m ON m.id = t.material_id
+     WHERE t.buyer_id = ?
+     ORDER BY t.created_at DESC
+     LIMIT 5"
+);
+$myOrdersStmt->execute([$uid]);
+$myOrders = $myOrdersStmt->fetchAll();
 
 // Dashboard recent activity
 $actStmt = $pdo->prepare(
@@ -68,6 +84,24 @@ require_once __DIR__ . '/../includes/header.php';
       <div class="kpi-card"><div class="kpi-label">Transport Bookings</div><div class="kpi-value"><?= $bookingCount ?></div></div>
     </div>
 
+    <!-- Newly Listed Materials -->
+    <?php if (!empty($latestListings)): ?>
+    <section>
+      <div style="display:flex;justify-content:space-between;align-items:end;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+        <div>
+          <span class="eyebrow">Fresh Arrivals</span>
+          <h2 style="margin:4px 0 0;font-size:1.3rem;">Newly Listed Materials</h2>
+        </div>
+        <a href="<?= BASE_URL ?>/marketplace/browse.php?sort=newest" class="btn btn-secondary btn-sm">View All New &rarr;</a>
+      </div>
+      <div class="bb-grid bb-grid-4">
+        <?php foreach ($latestListings as $m): ?>
+          <?php require __DIR__ . '/../includes/material_card.php'; ?>
+        <?php endforeach; ?>
+      </div>
+    </section>
+    <?php endif; ?>
+
     <!-- Smart Recommendations -->
     <section>
       <div style="display:flex;justify-content:space-between;align-items:end;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
@@ -93,6 +127,41 @@ require_once __DIR__ . '/../includes/header.php';
         <?php foreach ($recentlyViewed as $m): ?>
           <?php require __DIR__ . '/../includes/material_card.php'; ?>
         <?php endforeach; ?>
+      </div>
+    </section>
+    <?php endif; ?>
+
+    <!-- Active Orders & Payment Status Snapshot -->
+    <?php if (!empty($myOrders)): ?>
+    <section class="bb-card bb-card-body">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+        <div>
+          <span class="eyebrow">Orders &amp; Payments</span>
+          <h2 style="margin:4px 0 0;font-size:1.25rem;">Recent Orders &amp; Delivery Status</h2>
+        </div>
+        <a href="<?= BASE_URL ?>/buyer/transactions.php" class="btn btn-secondary btn-sm">All Deals &rarr;</a>
+      </div>
+      <div class="bb-table-wrap">
+        <table class="bb-table">
+          <thead><tr><th>Order</th><th>Material</th><th>Amount</th><th>Payment</th><th>Transport</th><th>Action</th></tr></thead>
+          <tbody>
+            <?php foreach ($myOrders as $ord): ?>
+              <tr>
+                <td><strong><?= e($ord['transaction_code']) ?></strong></td>
+                <td><?= e($ord['material_title']) ?></td>
+                <td><strong><?= format_currency($ord['total_amount']) ?></strong></td>
+                <td><span class="badge <?= status_badge_class($ord['payment_status'] ?? 'unpaid') ?>"><?= e(ucwords(str_replace('_', ' ', $ord['payment_status'] ?? 'unpaid'))) ?></span></td>
+                <td><span class="badge <?= $ord['transport_status'] ? status_badge_class($ord['transport_status']) : 'badge-neutral' ?>"><?= e($ord['transport_status'] ?: 'Not Booked') ?></span></td>
+                <td>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <a href="<?= BASE_URL ?>/pages/order_flow.php?tx_id=<?= (int)$ord['id'] ?>" class="btn btn-primary btn-sm">4-Step Flow</a>
+                    <a href="<?= BASE_URL ?>/pages/receipt.php?tx_id=<?= (int)$ord['id'] ?>" target="_blank" class="btn btn-secondary btn-sm">Receipt</a>
+                  </div>
+                </td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
       </div>
     </section>
     <?php endif; ?>

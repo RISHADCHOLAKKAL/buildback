@@ -34,9 +34,75 @@ if (!$booking) {
 $isRequester = ((int)$booking['requester_id'] === $uid);
 $isAssignedDriver = ($booking['driver_user_id'] && (int)$booking['driver_user_id'] === $uid);
 
+// Allow either Buyer or Seller of the linked transaction to manage/change driver
+$isLinkedParty = false;
+$isTxBuyer = false;
+if (!empty($booking['transaction_id'])) {
+    $txPartyStmt = $pdo->prepare('SELECT buyer_id, seller_id FROM transactions WHERE id = ? LIMIT 1');
+    $txPartyStmt->execute([(int)$booking['transaction_id']]);
+    $txParty = $txPartyStmt->fetch();
+    if ($txParty) {
+        $isTxBuyer = ((int)$txParty['buyer_id'] === $uid);
+        $isLinkedParty = ($isTxBuyer || (int)$txParty['seller_id'] === $uid);
+    }
+}
+
 $myDriverId = null;
 if ($user['role'] === 'driver') {
     $myDriverId = $pdo->query("SELECT id FROM drivers WHERE user_id = {$uid} LIMIT 1")->fetchColumn() ?: null;
+}
+
+if ($action === 'change_driver') {
+    if (!$isRequester && !$isLinkedParty && $user['role'] !== 'admin') {
+        json_response(['success' => false, 'message' => 'Only the buyer, seller, or booking requester can change the driver.'], 403);
+    }
+    if (in_array($booking['status'], ['Delivered', 'Cancelled'], true)) {
+        json_response(['success' => false, 'message' => 'Cannot change driver after booking is ' . $booking['status'] . '.'], 400);
+    }
+    if (($booking['payment_status'] ?? 'unpaid') === 'paid') {
+        json_response(['success' => false, 'message' => 'Cannot change driver after delivery fare payment is already confirmed as Paid.'], 400);
+    }
+
+    $newDriverRaw = $_POST['driver_id'] ?? '';
+    $newDriverId = ($newDriverRaw !== '' && (int)$newDriverRaw > 0) ? (int)$newDriverRaw : null;
+
+    if ($newDriverId !== null) {
+        $dCheck = $pdo->prepare('SELECT d.id, d.user_id, u.full_name FROM drivers d INNER JOIN users u ON u.id = d.user_id WHERE d.id = ? LIMIT 1');
+        $dCheck->execute([$newDriverId]);
+        $newDrv = $dCheck->fetch();
+        if (!$newDrv) {
+            json_response(['success' => false, 'message' => 'Selected driver not found.'], 404);
+        }
+    }
+
+    $oldDriverUserId = (int)($booking['driver_user_id'] ?? 0);
+    $newStatus = 'Requested';
+    $pdo->prepare("UPDATE transport_bookings SET driver_id = ?, agreed_fare = NULL, status = ?, payment_status = 'unpaid', payment_reference = NULL WHERE id = ?")
+        ->execute([$newDriverId, $newStatus, $bookingId]);
+
+    if ($oldDriverUserId > 0 && (!$newDriverId || (int)$newDrv['user_id'] !== $oldDriverUserId)) {
+        create_notification(
+            $oldDriverUserId,
+            'transport_reassigned',
+            'Booking Reassigned',
+            'Booking ' . $booking['booking_code'] . ' has been reassigned to another driver.',
+            BASE_URL . '/driver/bookings.php'
+        );
+    }
+    if ($newDriverId !== null && (int)$newDrv['user_id'] !== $oldDriverUserId) {
+        create_notification(
+            (int)$newDrv['user_id'],
+            'transport_request',
+            'New Transport Booking Assigned',
+            $user['full_name'] . ' assigned booking ' . $booking['booking_code'] . ' to you.',
+            BASE_URL . '/transport/view.php?id=' . $bookingId
+        );
+    }
+
+    json_response([
+        'success' => true,
+        'message' => $newDriverId ? ('Driver changed to ' . $newDrv['full_name'] . '.') : 'Booking reopened to any available driver.',
+    ]);
 }
 
 if ($action === 'send_fare_offer') {
@@ -104,6 +170,49 @@ if ($action === 'accept_fare_offer') {
     }
 }
 
+if ($action === 'mark_delivery_paid') {
+    if (!$isRequester && !$isTxBuyer) {
+        json_response(['success' => false, 'message' => 'Only the buyer or booking requester can record delivery payment.'], 403);
+    }
+    if (!in_array($booking['status'], ['Accepted', 'On the Way'], true)) {
+        json_response(['success' => false, 'message' => 'Payment can only be made after the driver accepts the booking.'], 400);
+    }
+    $method = $_POST['payment_method'] ?? 'Cash';
+    if (!in_array($method, ['Cash', 'UPI', 'Bank Transfer'], true)) $method = 'Cash';
+    $ref = trim($_POST['payment_reference'] ?? '');
+    $pdo->prepare("UPDATE transport_bookings SET payment_method = ?, payment_status = 'marked_paid', payment_reference = ? WHERE id = ?")
+        ->execute([$method, $ref ?: null, $bookingId]);
+
+    if (!empty($booking['driver_user_id'])) {
+        create_notification(
+            (int)$booking['driver_user_id'],
+            'delivery_payment_marked',
+            'Delivery Fare Marked Paid',
+            $user['full_name'] . ' marked ' . format_currency($booking['agreed_fare'] ?? $booking['proposed_fare']) . ' paid via ' . $method . ' for ' . $booking['booking_code'] . '. Please confirm receipt.',
+            BASE_URL . '/transport/view.php?id=' . $bookingId
+        );
+    }
+    json_response(['success' => true, 'message' => 'Delivery payment marked via ' . $method . '. Waiting for driver confirmation.']);
+}
+
+if ($action === 'confirm_delivery_payment') {
+    if (!$isAssignedDriver) {
+        json_response(['success' => false, 'message' => 'Only the assigned driver can confirm fare receipt.'], 403);
+    }
+    if (!in_array($booking['status'], ['Accepted', 'On the Way'], true)) {
+        json_response(['success' => false, 'message' => 'Invalid booking status for payment confirmation.'], 400);
+    }
+    $pdo->prepare("UPDATE transport_bookings SET payment_status = 'paid', paid_at = NOW() WHERE id = ?")->execute([$bookingId]);
+    create_notification(
+        (int)$booking['requester_id'],
+        'delivery_payment_confirmed',
+        'Driver Confirmed Fare Payment!',
+        'Driver confirmed receiving ' . format_currency($booking['agreed_fare'] ?? $booking['proposed_fare']) . ' for ' . $booking['booking_code'] . '.',
+        BASE_URL . '/transport/view.php?id=' . $bookingId
+    );
+    json_response(['success' => true, 'message' => 'Fare payment confirmed! You can now mark the booking Delivered.']);
+}
+
 if ($action === 'update_booking_status') {
     $newStatus = $_POST['status'] ?? '';
     $allowed = ['Requested', 'Accepted', 'On the Way', 'Delivered', 'Cancelled'];
@@ -121,9 +230,44 @@ if ($action === 'update_booking_status') {
             $pdo->prepare("UPDATE transport_bookings SET driver_id = ?, agreed_fare = COALESCE(agreed_fare, proposed_fare), status = 'Accepted' WHERE id = ?")
                 ->execute([$myDriverId, $bookingId]);
         } elseif ($isAssignedDriver || (int)$booking['driver_id'] === (int)$myDriverId) {
+            if ($newStatus === 'Delivered' && ($booking['payment_status'] ?? 'unpaid') !== 'paid') {
+                json_response(['success' => false, 'message' => 'Delivery payment must be confirmed as Paid before marking Delivered.'], 400);
+            }
+            // Verify 4-digit delivery handover OTP if one was generated on the booking (Feature #2)
+            if ($newStatus === 'Delivered' && !empty($booking['driver_notes'])) {
+                $noteData = json_decode((string)$booking['driver_notes'], true);
+                if (is_array($noteData) && !empty($noteData['delivery_otp'])) {
+                    $enteredOtp = trim((string)($_POST['delivery_otp'] ?? ''));
+                    if ($enteredOtp !== (string)$noteData['delivery_otp']) {
+                        json_response(['success' => false, 'message' => 'Invalid 4-digit Delivery Handover OTP. Ask the buyer for the code on their tracking page.'], 400);
+                    }
+                }
+            }
             $pdo->prepare('UPDATE transport_bookings SET status = ? WHERE id = ?')->execute([$newStatus, $bookingId]);
             if ($newStatus === 'Delivered') {
                 $pdo->prepare('UPDATE drivers SET total_deliveries = total_deliveries + 1 WHERE id = ?')->execute([(int)$myDriverId]);
+
+                // Automatically complete the linked material transaction when delivery is confirmed
+                if (!empty($booking['transaction_id'])) {
+                    $txInfo = $pdo->prepare('SELECT id, material_id, buyer_id, seller_id, transaction_code, status FROM transactions WHERE id = ? LIMIT 1');
+                    $txInfo->execute([(int)$booking['transaction_id']]);
+                    $linkedTx = $txInfo->fetch();
+                    if ($linkedTx && $linkedTx['status'] !== 'completed' && $linkedTx['status'] !== 'cancelled') {
+                        $pdo->prepare("UPDATE transactions SET status = 'completed', completed_at = NOW(), payment_status = 'paid', paid_at = COALESCE(paid_at, NOW()) WHERE id = ?")
+                            ->execute([(int)$linkedTx['id']]);
+                        $pdo->prepare("UPDATE materials SET status = IF(available_stock <= 0, 'Sold', 'Available') WHERE id = ?")
+                            ->execute([(int)$linkedTx['material_id']]);
+                        foreach (array_unique([(int)$linkedTx['buyer_id'], (int)$linkedTx['seller_id']]) as $partyUid) {
+                            create_notification(
+                                $partyUid,
+                                'order_completed',
+                                'Delivery Confirmed — Order Completed!',
+                                'Booking ' . $booking['booking_code'] . ' was delivered. Order ' . $linkedTx['transaction_code'] . ' is now fully completed.',
+                                BASE_URL . '/pages/order_flow.php?tx_id=' . (int)$linkedTx['id']
+                            );
+                        }
+                    }
+                }
             }
         } else {
             json_response(['success' => false, 'message' => 'Booking assigned to another driver.'], 403);

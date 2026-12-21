@@ -30,10 +30,17 @@ foreach ($materials as $m) {
 
 $pageTitle = 'Map Material Discovery — BuildBack';
 $activeNav = 'map';
+$sidebarActive = 'map';
 $includeLeaflet = true;
 require_once __DIR__ . '/../includes/header.php';
 ?>
+<?php if (current_user()): ?>
+<div class="bb-container bb-dashboard-wrap">
+  <?php require_once __DIR__ . '/../includes/sidebar.php'; ?>
+  <main style="min-width:0;">
+<?php else: ?>
 <main class="bb-container bb-page-shell">
+<?php endif; ?>
   <div style="display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:14px;margin-bottom:18px;">
     <div>
       <span class="eyebrow">OpenStreetMap + Leaflet</span>
@@ -60,7 +67,12 @@ require_once __DIR__ . '/../includes/header.php';
       <div id="mapSidebarList" style="display:flex;flex-direction:column;gap:10px;"></div>
     </div>
   </div>
+<?php if (current_user()): ?>
+  </main>
+</div>
+<?php else: ?>
 </main>
+<?php endif; ?>
 
 <style>
 @media (max-width: 900px) {

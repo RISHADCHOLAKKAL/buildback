@@ -110,6 +110,8 @@ $kpis = [
     'open_complaints'   => (int)$pdo->query("SELECT COUNT(*) FROM complaints WHERE status IN ('Open','Under Review')")->fetchColumn(),
     'total_deals'       => (int)$pdo->query("SELECT COUNT(*) FROM transactions WHERE status IN ('confirmed','completed')")->fetchColumn(),
     'sales_revenue'     => (float)$pdo->query("SELECT COALESCE(SUM(total_amount), 0) FROM transactions WHERE status IN ('confirmed','completed')")->fetchColumn(),
+    'paid_tx_count'     => (int)$pdo->query("SELECT COUNT(*) FROM transactions WHERE payment_status = 'paid' AND status != 'cancelled'")->fetchColumn(),
+    'pending_tx_count'  => (int)$pdo->query("SELECT COUNT(*) FROM transactions WHERE payment_status IN ('unpaid','marked_paid') AND status IN ('pending_confirmation','confirmed')")->fetchColumn(),
     'transport_revenue' => (float)$pdo->query("SELECT COALESCE(SUM(COALESCE(agreed_fare, proposed_fare)), 0) FROM transport_bookings WHERE status = 'Delivered'")->fetchColumn(),
 ];
 
@@ -162,7 +164,11 @@ require_once __DIR__ . '/../includes/header.php';
 
     <div class="bb-grid bb-grid-4">
       <div class="kpi-card"><div class="kpi-label">Material Sales Revenue</div><div class="kpi-value" style="color:var(--bb-green-text);"><?= format_currency($kpis['sales_revenue']) ?></div></div>
-      <div class="kpi-card"><div class="kpi-label">Confirmed Deals</div><div class="kpi-value"><?= $kpis['total_deals'] ?></div></div>
+      <div class="kpi-card">
+        <div class="kpi-label">Confirmed Deals</div>
+        <div class="kpi-value"><?= $kpis['total_deals'] ?></div>
+        <div style="font-size:0.75rem;color:var(--bb-muted);margin-top:4px;">Paid: <strong style="color:var(--bb-green-text);"><?= $kpis['paid_tx_count'] ?></strong> &bull; Pending: <strong style="color:var(--bb-terracotta);"><?= $kpis['pending_tx_count'] ?></strong></div>
+      </div>
       <div class="kpi-card"><div class="kpi-label">Delivered Transport Value</div><div class="kpi-value" style="color:var(--bb-sky-text);"><?= format_currency($kpis['transport_revenue']) ?></div></div>
       <div class="kpi-card"><div class="kpi-label">Transport Bookings</div><div class="kpi-value"><?= $kpis['total_bookings'] ?></div></div>
       <div class="kpi-card"><div class="kpi-label">Total Users</div><div class="kpi-value"><?= $kpis['total_users'] ?></div></div>

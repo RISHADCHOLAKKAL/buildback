@@ -24,9 +24,16 @@ if ($ids) {
 
 $pageTitle = 'Compare Construction Materials — BuildBack';
 $activeNav = 'browse';
+$sidebarActive = 'compare';
 require_once __DIR__ . '/../includes/header.php';
 ?>
+<?php if (current_user()): ?>
+<div class="bb-container bb-dashboard-wrap">
+  <?php require_once __DIR__ . '/../includes/sidebar.php'; ?>
+  <main style="min-width:0;">
+<?php else: ?>
 <main class="bb-container bb-page-shell">
+<?php endif; ?>
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
     <div>
       <span class="eyebrow">Side-by-Side Comparison</span>
@@ -83,6 +90,11 @@ require_once __DIR__ . '/../includes/header.php';
       </table>
     </div>
   <?php endif; ?>
+<?php if (current_user()): ?>
+  </main>
+</div>
+<?php else: ?>
 </main>
+<?php endif; ?>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
 

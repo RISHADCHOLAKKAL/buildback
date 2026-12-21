@@ -21,7 +21,9 @@ if SCRIPT_DIR not in sys.path:
 
 from quality_features import (
     check_construction_relevance,
+    compute_blur_score,
     compute_cv_signals,
+    compute_dhash,
     extract_ml_features,
     load_image_rgb,
     resolve_class_metadata,
@@ -312,6 +314,8 @@ def analyze_material_image(image_path: str, material_type: str = "auto", models_
         raise ValueError("Image resolution is too small for inspection.")
 
     sig = compute_cv_signals(rgb)
+    dhash_hex = compute_dhash(rgb)
+    blur_score = compute_blur_score(sig)
 
     is_relevant, reject_reason, diag = check_construction_relevance(rgb, sig)
     if not is_relevant:
@@ -327,6 +331,9 @@ def analyze_material_image(image_path: str, material_type: str = "auto", models_
                 "model_used": "relevance_gate",
                 "material_type": material_type,
                 "analyzed_resolution": f"{w_px}x{h_px}",
+                "dhash": dhash_hex,
+                "blur_score": blur_score,
+                "is_blurry": blur_score < 12.0,
                 **diag,
             },
         }
@@ -335,7 +342,9 @@ def analyze_material_image(image_path: str, material_type: str = "auto", models_
     try:
         onnx_pred = _predict_onnx(rgb, models_dir)
         if onnx_pred is not None:
-            return _build_ml_report(rgb, sig, onnx_pred, material_type)
+            rep = _build_ml_report(rgb, sig, onnx_pred, material_type)
+            rep.setdefault("metrics", {}).update({"dhash": dhash_hex, "blur_score": blur_score, "is_blurry": blur_score < 12.0})
+            return rep
     except Exception:
         pass
 
@@ -343,12 +352,16 @@ def analyze_material_image(image_path: str, material_type: str = "auto", models_
     try:
         sk_pred = _predict_sklearn(rgb, models_dir)
         if sk_pred is not None:
-            return _build_ml_report(rgb, sig, sk_pred, material_type)
+            rep = _build_ml_report(rgb, sig, sk_pred, material_type)
+            rep.setdefault("metrics", {}).update({"dhash": dhash_hex, "blur_score": blur_score, "is_blurry": blur_score < 12.0})
+            return rep
     except Exception:
         pass
 
     # 3. Fallback to deterministic CV heuristic checks
-    return _build_heuristic_report(sig, material_type)
+    rep = _build_heuristic_report(sig, material_type)
+    rep.setdefault("metrics", {}).update({"dhash": dhash_hex, "blur_score": blur_score, "is_blurry": blur_score < 12.0})
+    return rep
 
 
 def main():

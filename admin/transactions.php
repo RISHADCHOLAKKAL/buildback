@@ -40,7 +40,7 @@ if (($_GET['export'] ?? '') === 'sales_csv') {
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="buildback_sales_' . date('Y-m-d') . '.csv"');
     $out = fopen('php://output', 'w');
-    fputcsv($out, ['Transaction Code', 'Material', 'Category', 'Buyer', 'Seller', 'Quantity', 'Unit Price', 'Total Amount', 'Status', 'Created At']);
+    fputcsv($out, ['Transaction Code', 'Material', 'Category', 'Buyer', 'Seller', 'Quantity', 'Unit Price', 'Total Amount', 'Payment Method', 'Payment Status', 'Paid At', 'Status', 'Created At']);
     foreach ($transactions as $t) {
         fputcsv($out, [
             $t['transaction_code'],
@@ -51,6 +51,9 @@ if (($_GET['export'] ?? '') === 'sales_csv') {
             $t['agreed_quantity'],
             $t['agreed_unit_price'],
             $t['total_amount'],
+            $t['payment_method'] ?? 'Cash',
+            $t['payment_status'] ?? 'unpaid',
+            $t['paid_at'] ?? '',
             $t['status'],
             $t['created_at'],
         ]);
@@ -68,13 +71,24 @@ foreach ($transactions as $t) {
     }
 }
 
-$reviews = $pdo->query(
-    "SELECT r.*, rev.full_name AS reviewer_name, tgt.full_name AS target_name
+$reviewFilter = $_GET['review_type'] ?? 'all';
+$revWhere = '';
+$revParams = [];
+if (in_array($reviewFilter, ['driver', 'seller'], true)) {
+    $revWhere = ' WHERE r.review_type = ?';
+    $revParams[] = $reviewFilter;
+}
+$revStmt = $pdo->prepare(
+    "SELECT r.*, rev.full_name AS reviewer_name, tgt.full_name AS target_name, tb.booking_code
      FROM reviews r
      INNER JOIN users rev ON rev.id = r.reviewer_id
      INNER JOIN users tgt ON tgt.id = r.target_user_id
+     LEFT JOIN transport_bookings tb ON tb.id = r.booking_id
+     {$revWhere}
      ORDER BY r.created_at DESC LIMIT 50"
-)->fetchAll();
+);
+$revStmt->execute($revParams);
+$reviews = $revStmt->fetchAll();
 
 $pageTitle = 'Transactions & Reviews — BuildBack Admin';
 $sidebarActive = 'admin_tx';
@@ -98,10 +112,10 @@ require_once __DIR__ . '/../includes/header.php';
 
     <div class="bb-table-wrap">
       <table class="bb-table">
-        <thead><tr><th>Code</th><th>Material</th><th>Buyer</th><th>Seller</th><th>Qty</th><th>Amount</th><th>Status</th></tr></thead>
+        <thead><tr><th>Code</th><th>Material</th><th>Buyer</th><th>Seller</th><th>Qty</th><th>Amount</th><th>Payment</th><th>Status</th><th>Receipt</th></tr></thead>
         <tbody>
           <?php if (empty($transactions)): ?>
-            <tr><td colspan="7" style="text-align:center;color:var(--bb-muted);">No transactions recorded yet.</td></tr>
+            <tr><td colspan="9" style="text-align:center;color:var(--bb-muted);">No transactions recorded yet.</td></tr>
           <?php else: ?>
             <?php foreach ($transactions as $t): ?>
               <tr>
@@ -111,7 +125,13 @@ require_once __DIR__ . '/../includes/header.php';
                 <td><?= e($t['seller_name']) ?></td>
                 <td><?= e(number_format((float)$t['agreed_quantity'], 0)) ?></td>
                 <td><strong><?= format_currency($t['total_amount']) ?></strong></td>
+                <td>
+                  <?php $paySt = $t['payment_status'] ?? 'unpaid'; ?>
+                  <span class="badge <?= status_badge_class($paySt) ?>"><?= e(ucwords(str_replace('_', ' ', $paySt))) ?></span>
+                  <div style="font-size:0.74rem;color:var(--bb-muted);"><?= e($t['payment_method'] ?? 'Cash') ?></div>
+                </td>
                 <td><span class="badge <?= status_badge_class($t['status']) ?>"><?= e(ucwords(str_replace('_', ' ', $t['status']))) ?></span></td>
+                <td><a href="<?= BASE_URL ?>/pages/receipt.php?tx_id=<?= (int)$t['id'] ?>" target="_blank" class="btn btn-secondary btn-sm">Receipt</a></td>
               </tr>
             <?php endforeach; ?>
           <?php endif; ?>
@@ -119,10 +139,14 @@ require_once __DIR__ . '/../includes/header.php';
       </table>
     </div>
 
-    <div>
+    <div id="reviews">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
-        <h2 style="font-size:1.3rem;margin:0;">Platform Reviews &amp; Ratings (<?= count($reviews) ?>)</h2>
-        <span style="font-size:0.82rem;color:var(--bb-muted);">Remove abusive or spam feedback; driver averages recalculate automatically.</span>
+        <h2 style="font-size:1.3rem;margin:0;">Platform Reviews &amp; Driver Feedback (<?= count($reviews) ?>)</h2>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <a href="transactions.php#reviews" class="btn btn-sm <?= $reviewFilter === 'all' ? 'btn-primary' : 'btn-secondary' ?>">All Reviews</a>
+          <a href="transactions.php?review_type=driver#reviews" class="btn btn-sm <?= $reviewFilter === 'driver' ? 'btn-primary' : 'btn-secondary' ?>">Driver Feedback</a>
+          <a href="transactions.php?review_type=seller#reviews" class="btn btn-sm <?= $reviewFilter === 'seller' ? 'btn-primary' : 'btn-secondary' ?>">Seller Reviews</a>
+        </div>
       </div>
       <div class="bb-table-wrap">
         <table class="bb-table">
@@ -140,12 +164,15 @@ require_once __DIR__ . '/../includes/header.php';
                   <td><?= e($rv['comment']) ?></td>
                   <td style="font-size:0.78rem;color:var(--bb-muted);"><?= e(date('Y-m-d', strtotime($rv['created_at']))) ?></td>
                   <td>
-                    <form method="post" onsubmit="return confirm('Delete this review permanently?');">
-                      <?= csrf_field() ?>
-                      <input type="hidden" name="action" value="delete_review">
-                      <input type="hidden" name="review_id" value="<?= (int)$rv['id'] ?>">
-                      <button type="submit" class="btn btn-ghost btn-sm" style="color:#DC2626;">Remove</button>
-                    </form>
+                    <div style="display:flex;gap:6px;align-items:center;">
+                      <a href="<?= BASE_URL ?>/pages/reviews.php?id=<?= (int)$rv['id'] ?>" class="btn btn-secondary btn-sm">View</a>
+                      <form method="post" onsubmit="return confirm('Delete this review permanently?');">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="action" value="delete_review">
+                        <input type="hidden" name="review_id" value="<?= (int)$rv['id'] ?>">
+                        <button type="submit" class="btn btn-ghost btn-sm" style="color:#DC2626;">Remove</button>
+                      </form>
+                    </div>
                   </td>
                 </tr>
               <?php endforeach; ?>

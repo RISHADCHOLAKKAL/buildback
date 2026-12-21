@@ -37,9 +37,16 @@ $categories = get_active_categories();
 
 $pageTitle = 'Browse Construction Materials — BuildBack';
 $activeNav = 'browse';
+$sidebarActive = 'browse';
 require_once __DIR__ . '/../includes/header.php';
 ?>
+<?php if (current_user()): ?>
+<div class="bb-container bb-dashboard-wrap">
+  <?php require_once __DIR__ . '/../includes/sidebar.php'; ?>
+  <main style="min-width:0;">
+<?php else: ?>
 <main class="bb-container bb-page-shell">
+<?php endif; ?>
   <div style="display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:14px;margin-bottom:22px;">
     <div>
       <span class="eyebrow">Marketplace Discovery</span>
@@ -153,7 +160,12 @@ require_once __DIR__ . '/../includes/header.php';
       <?php endforeach; ?>
     </div>
   <?php endif; ?>
+<?php if (current_user()): ?>
+  </main>
+</div>
+<?php else: ?>
 </main>
+<?php endif; ?>
 
 <script>
 function useMyLocationFilter() {

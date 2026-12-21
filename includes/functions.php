@@ -238,10 +238,10 @@ function condition_badge_class(string $condition): string {
 
 function status_badge_class(string $status): string {
     return match ($status) {
-        'Available', 'Accepted', 'Delivered', 'Approved', 'Resolved', 'active', 'completed', 'confirmed' => 'badge-green',
-        'Reserved', 'On the Way', 'Under Review', 'pending', 'pending_confirmation', 'Requested' => 'badge-sand',
+        'Available', 'Accepted', 'Delivered', 'Approved', 'Resolved', 'active', 'completed', 'confirmed', 'paid' => 'badge-green',
+        'Reserved', 'On the Way', 'Under Review', 'pending', 'pending_confirmation', 'Requested', 'marked_paid' => 'badge-sand',
         'Sold', 'Busy' => 'badge-sky',
-        'Inactive', 'Cancelled', 'Damaged', 'Rejected', 'Dismissed', 'suspended', 'banned', 'expired' => 'badge-terracotta',
+        'Inactive', 'Cancelled', 'Damaged', 'Rejected', 'Dismissed', 'suspended', 'banned', 'expired', 'unpaid' => 'badge-terracotta',
         default => 'badge-neutral',
     };
 }

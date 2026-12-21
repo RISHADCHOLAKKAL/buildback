@@ -46,12 +46,27 @@ $flashes = get_flashes();
 <body>
 <header class="bb-navbar-wrap">
   <div class="bb-container bb-navbar">
+    <a href="<?= BASE_URL ?>/index.php" class="bb-brand" aria-label="BuildBack Home">
+      <span class="bb-brand-cube" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+          <path d="M2 17l10 5 10-5"/>
+          <path d="M2 12l10 5 10-5"/>
+        </svg>
+      </span>
+      <span class="font-display">BuildBack</span>
+    </a>
     <nav class="bb-nav-links" id="mainNav">
       <a href="<?= BASE_URL ?>/index.php" class="bb-nav-link <?= $activeNav === 'home' ? 'active' : '' ?>">Home</a>
-      <a href="<?= BASE_URL ?>/marketplace/browse.php" class="bb-nav-link <?= $activeNav === 'browse' ? 'active' : '' ?>">Marketplace</a>
-      <a href="<?= BASE_URL ?>/marketplace/map.php" class="bb-nav-link <?= $activeNav === 'map' ? 'active' : '' ?>">Map Discovery</a>
-      <a href="<?= BASE_URL ?>/ai/quality.php" class="bb-nav-link <?= $activeNav === 'ai' ? 'active' : '' ?>">AI Quality &amp; Pricing</a>
-      <a href="<?= BASE_URL ?>/driver/directory.php" class="bb-nav-link <?= $activeNav === 'drivers' ? 'active' : '' ?>">Transport</a>
+      <?php if (!$currentUser || !in_array($currentUser['role'], ['driver', 'admin'], true)): ?>
+        <a href="<?= BASE_URL ?>/marketplace/browse.php" class="bb-nav-link <?= $activeNav === 'browse' ? 'active' : '' ?>">Marketplace</a>
+        <a href="<?= BASE_URL ?>/marketplace/map.php" class="bb-nav-link <?= $activeNav === 'map' ? 'active' : '' ?>">Map Discovery</a>
+        <a href="<?= BASE_URL ?>/ai/quality.php" class="bb-nav-link <?= $activeNav === 'ai' ? 'active' : '' ?>">AI Quality &amp; Pricing</a>
+        <a href="<?= BASE_URL ?>/driver/directory.php" class="bb-nav-link <?= $activeNav === 'drivers' ? 'active' : '' ?>">Transport</a>
+      <?php elseif ($currentUser['role'] === 'admin'): ?>
+        <a href="<?= BASE_URL ?>/marketplace/browse.php" class="bb-nav-link <?= $activeNav === 'browse' ? 'active' : '' ?>">Marketplace</a>
+        <a href="<?= BASE_URL ?>/marketplace/map.php" class="bb-nav-link <?= $activeNav === 'map' ? 'active' : '' ?>">Map Discovery</a>
+      <?php endif; ?>
       <a href="<?= BASE_URL ?>/pages/faq.php" class="bb-nav-link <?= $activeNav === 'faq' ? 'active' : '' ?>">Help &amp; Safety</a>
     </nav>
 
@@ -61,10 +76,12 @@ $flashes = get_flashes();
         <svg id="themeIconMoon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       </button>
       <?php if ($currentUser): ?>
-        <a href="<?= BASE_URL ?>/chat/inbox.php" class="btn-icon-circle" title="Messages">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          <?php if ($unreadMsgs > 0): ?><span class="icon-badge-count" id="navMsgBadge"><?= $unreadMsgs ?></span><?php endif; ?>
-        </a>
+        <?php if (!in_array($currentUser['role'], ['driver', 'admin'], true)): ?>
+          <a href="<?= BASE_URL ?>/chat/inbox.php" class="btn-icon-circle" title="Messages">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <?php if ($unreadMsgs > 0): ?><span class="icon-badge-count" id="navMsgBadge"><?= $unreadMsgs ?></span><?php endif; ?>
+          </a>
+        <?php endif; ?>
         <a href="<?= BASE_URL ?>/pages/notifications.php" class="btn-icon-circle" title="Notifications">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
           <?php if ($unreadNotifs > 0): ?><span class="icon-badge-count" id="navNotifBadge"><?= $unreadNotifs ?></span><?php endif; ?>

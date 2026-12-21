@@ -370,6 +370,28 @@ def check_construction_relevance(rgb: np.ndarray, sig: dict) -> tuple[bool, str,
     return True, "", diag
 
 
+def compute_dhash(rgb: np.ndarray) -> str:
+    """Compute a 64-bit perceptual difference hash (16 hex chars) in pure NumPy."""
+    gray = (0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2])
+    h, w = gray.shape
+    ys = np.linspace(0, h - 1, 8).astype(int)
+    xs = np.linspace(0, w - 1, 9).astype(int)
+    small = gray[np.ix_(ys, xs)]
+    bits = (small[:, 1:] > small[:, :-1]).flatten()
+    val = 0
+    for b in bits:
+        val = (val << 1) | int(bool(b))
+    return f"{val:016x}"
+
+
+def compute_blur_score(sig: dict) -> float:
+    """Estimate sharpness via Laplacian variance (higher = sharper)."""
+    lap = sig.get("laplacian")
+    if lap is None:
+        return 0.0
+    return round(float(np.var(lap)) * 10000.0, 2)
+
+
 def extract_ml_features(rgb: np.ndarray) -> np.ndarray:
     """
     Extract a fixed-length (54-dim) feature vector from an RGB image for scikit-learn training & inference.

@@ -35,9 +35,16 @@ $drivers = $stmt->fetchAll();
 
 $pageTitle = 'Transport & Driver Directory — BuildBack';
 $activeNav = 'drivers';
+$sidebarActive = 'transport_book';
 require_once __DIR__ . '/../includes/header.php';
 ?>
+<?php if (current_user()): ?>
+<div class="bb-container bb-dashboard-wrap">
+  <?php require_once __DIR__ . '/../includes/sidebar.php'; ?>
+  <main style="min-width:0;">
+<?php else: ?>
 <main class="bb-container bb-page-shell">
+<?php endif; ?>
   <div style="display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:14px;margin-bottom:20px;">
     <div>
       <span class="eyebrow">Logistics Network</span>
@@ -98,6 +105,11 @@ require_once __DIR__ . '/../includes/header.php';
       </div>
     <?php endforeach; ?>
   </div>
+<?php if (current_user()): ?>
+  </main>
+</div>
+<?php else: ?>
 </main>
+<?php endif; ?>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
 

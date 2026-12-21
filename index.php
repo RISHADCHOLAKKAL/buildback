@@ -218,6 +218,35 @@ require_once __DIR__ . '/includes/header.php';
       </div>
     </div>
   </section>
+
+  <!-- Quick FAQ Accordion -->
+  <section style="margin-top:46px;">
+    <div style="display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+      <div>
+        <span class="eyebrow">First-Time Guide</span>
+        <h2 style="margin:4px 0 0;font-size:1.5rem;">Frequently Asked Questions</h2>
+      </div>
+      <a href="<?= BASE_URL ?>/pages/faq.php" class="btn btn-secondary btn-sm">Full FAQ &amp; Safety &rarr;</a>
+    </div>
+    <div class="bb-grid bb-grid-2" style="gap:12px;">
+      <details class="bb-card bb-card-body bb-faq-item">
+        <summary>How do I buy surplus materials safely?</summary>
+        <p style="margin:10px 0 0;font-size:0.88rem;color:var(--bb-muted);">Browse listings, check AI quality &amp; price estimates, negotiate via chat, and follow the 4-Step Order Flow (Order &rarr; Payment &rarr; Transport &rarr; Review) to keep everything tracked with a printable receipt.</p>
+      </details>
+      <details class="bb-card bb-card-body bb-faq-item">
+        <summary>Can one account both buy and sell?</summary>
+        <p style="margin:10px 0 0;font-size:0.88rem;color:var(--bb-muted);">Yes. Every Buyer/Seller account supports dual roles with a clean panel switcher so contractors can sell leftover stock from one site and source materials for the next.</p>
+      </details>
+      <details class="bb-card bb-card-body bb-faq-item">
+        <summary>How are seller and driver payments handled?</summary>
+        <p style="margin:10px 0 0;font-size:0.88rem;color:var(--bb-muted);">Payments support Cash, UPI, and Bank Transfer with two-step confirmation: the buyer marks paid and the seller/driver confirms receipt before orders or deliveries close.</p>
+      </details>
+      <details class="bb-card bb-card-body bb-faq-item">
+        <summary>Can I change my driver after booking?</summary>
+        <p style="margin:10px 0 0;font-size:0.88rem;color:var(--bb-muted);">Yes. Both Buyer and Seller can switch drivers (or reopen to any available driver) from the 4-Step Order Flow or booking page before fare payment is finalized.</p>
+      </details>
+    </div>
+  </section>
 </main>
 
 <script>

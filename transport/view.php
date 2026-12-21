@@ -58,6 +58,32 @@ $isDriverUser = ($user['role'] === 'driver');
 $isAssignedDriver = ($booking['driver_user_id'] && (int)$booking['driver_user_id'] === $uid);
 $isRequester = ((int)$booking['requester_id'] === $uid);
 
+$isLinkedParty = false;
+$isTxBuyer = false;
+if (!empty($booking['transaction_id'])) {
+    $txP = $pdo->prepare('SELECT buyer_id, seller_id FROM transactions WHERE id = ? LIMIT 1');
+    $txP->execute([(int)$booking['transaction_id']]);
+    $txRow = $txP->fetch();
+    if ($txRow) {
+        $isTxBuyer = ((int)$txRow['buyer_id'] === $uid);
+        $isLinkedParty = ($isTxBuyer || (int)$txRow['seller_id'] === $uid);
+    }
+}
+$canPayDriver = ($isRequester || $isTxBuyer);
+$canChangeDriver = ($isRequester || $isLinkedParty || $user['role'] === 'admin')
+    && !in_array($booking['status'], ['Delivered', 'Cancelled'], true)
+    && (($booking['payment_status'] ?? 'unpaid') !== 'paid');
+
+$allDrivers = [];
+if ($canChangeDriver) {
+    $allDrivers = $pdo->query(
+        "SELECT d.id, d.vehicle_type, d.vehicle_capacity, d.availability_status, u.full_name, u.city
+         FROM drivers d
+         INNER JOIN users u ON u.id = d.user_id
+         ORDER BY FIELD(d.availability_status, 'Available', 'Busy', 'Offline'), u.full_name ASC"
+    )->fetchAll();
+}
+
 $alreadyRated = (bool)$pdo->query("SELECT COUNT(*) FROM reviews WHERE reviewer_id = {$uid} AND booking_id = {$id} AND review_type = 'driver'")->fetchColumn();
 
 $pageTitle = 'Booking ' . $booking['booking_code'] . ' — BuildBack';
@@ -72,6 +98,11 @@ require_once __DIR__ . '/../includes/header.php';
           <span class="eyebrow">Booking Tracking</span>
           <h1 class="font-display" style="font-size:1.9rem;margin:6px 0 4px;"><?= e($booking['booking_code']) ?></h1>
           <span class="badge <?= status_badge_class($booking['status']) ?>"><?= e($booking['status']) ?></span>
+          <?php $dPaySt = $booking['payment_status'] ?? 'unpaid'; ?>
+          <span class="badge <?= status_badge_class($dPaySt) ?>">
+            Fare Payment: <?= e(ucwords(str_replace('_', ' ', $dPaySt))) ?>
+            <?= !empty($booking['payment_method']) ? ' (' . e($booking['payment_method']) . ')' : '' ?>
+          </span>
         </div>
         <div style="text-align:right;">
           <div class="eyebrow"><?= $booking['agreed_fare'] ? 'Agreed Fare' : 'Proposed Fare' ?></div>
@@ -94,6 +125,60 @@ require_once __DIR__ . '/../includes/header.php';
         </div>
       </div>
 
+      <?php if ($booking['status'] === 'Requested' && $booking['driver_id'] && $canPayDriver): ?>
+        <div style="margin-top:16px;padding:12px 14px;background:var(--bb-sand-light);border:1px solid var(--bb-border-warm);border-radius:12px;font-size:0.86rem;color:#7C512B;">
+          Waiting for driver acceptance &mdash; the payment option unlocks once <strong><?= e($booking['driver_name']) ?></strong> accepts this booking.
+        </div>
+      <?php endif; ?>
+
+      <?php if (in_array($booking['status'], ['Accepted', 'On the Way', 'Delivered'], true) && $booking['driver_id']): ?>
+        <?php $dPaySt = $booking['payment_status'] ?? 'unpaid'; ?>
+        <div style="margin-top:16px;padding:14px;background:var(--bb-bg);border:1px solid var(--bb-border);border-radius:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+            <div>
+              <strong style="font-size:0.9rem;">Delivery Fare Payment (Buyer &rarr; Driver): <?= format_currency($booking['agreed_fare'] ?? $booking['proposed_fare']) ?></strong>
+              <div style="font-size:0.8rem;color:var(--bb-muted);">
+                Status: <strong><?= e(ucwords(str_replace('_', ' ', $dPaySt))) ?></strong>
+                <?php if (!empty($booking['payment_method'])): ?> &bull; Method: <?= e($booking['payment_method']) ?><?php endif; ?>
+                <?php if (!empty($booking['payment_reference'])): ?> &bull; Ref: <?= e($booking['payment_reference']) ?><?php endif; ?>
+                <?php if (!empty($booking['paid_at'])): ?> &bull; Paid: <?= e($booking['paid_at']) ?><?php endif; ?>
+              </div>
+            </div>
+            <?php if ($canPayDriver && $dPaySt === 'unpaid' && $booking['status'] !== 'Delivered'): ?>
+              <form onsubmit="markDeliveryPaid(event)" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <select id="drvPayMethod" class="form-select" style="width:auto;padding:6px 10px;">
+                  <option value="Cash">Cash</option>
+                  <option value="UPI">UPI</option>
+                  <option value="Bank Transfer">Bank Transfer</option>
+                </select>
+                <input type="text" id="drvPayRef" class="form-control" style="width:170px;padding:6px 10px;" placeholder="Ref / Cash note (opt)">
+                <button type="submit" class="btn btn-primary btn-sm">Pay Driver (Mark Paid)</button>
+              </form>
+            <?php elseif ($canPayDriver && $dPaySt === 'marked_paid'): ?>
+              <span class="badge badge-sand">Waiting for driver confirmation</span>
+            <?php elseif ($isAssignedDriver && $dPaySt !== 'paid' && $booking['status'] !== 'Delivered'): ?>
+              <button type="button" class="btn btn-primary btn-sm" onclick="confirmDeliveryPayment()">Confirm Fare Received</button>
+            <?php elseif ($dPaySt === 'paid'): ?>
+              <span class="badge badge-green">Fare Verified &#10003;</span>
+            <?php endif; ?>
+          </div>
+        </div>
+      <?php endif; ?>
+
+      <?php
+        $bNotes = json_decode((string)($booking['driver_notes'] ?? ''), true);
+        $deliveryOtp = (is_array($bNotes) && !empty($bNotes['delivery_otp'])) ? (string)$bNotes['delivery_otp'] : null;
+      ?>
+      <?php if ($deliveryOtp && ($canPayDriver || $user['role'] === 'admin') && !in_array($booking['status'], ['Delivered', 'Cancelled'], true)): ?>
+        <div style="margin-top:16px;padding:12px 16px;background:var(--bb-sky-soft);border:1px solid var(--bb-sky);border-radius:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <strong style="font-size:0.88rem;color:var(--bb-sky-text);">Delivery Handover OTP</strong>
+            <div style="font-size:0.78rem;color:var(--bb-muted);">Share this 4-digit code with the driver <strong>only after</strong> materials arrive at your site.</div>
+          </div>
+          <span style="font-size:1.45rem;font-weight:800;letter-spacing:0.22em;color:var(--bb-sky-text);background:var(--bb-surface);padding:6px 14px;border-radius:10px;border:1px solid var(--bb-sky);"><?= e($deliveryOtp) ?></span>
+        </div>
+      <?php endif; ?>
+
       <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--bb-border);display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
         <?php if ($isDriverUser && in_array($booking['status'], ['Requested', 'Accepted', 'On the Way'], true)): ?>
           <?php if ($booking['status'] === 'Requested'): ?>
@@ -103,13 +188,36 @@ require_once __DIR__ . '/../includes/header.php';
             <button type="button" class="btn btn-primary btn-sm" onclick="updateBookingStatus('On the Way')">Mark On the Way</button>
           <?php endif; ?>
           <?php if ($isAssignedDriver && $booking['status'] === 'On the Way'): ?>
-            <button type="button" class="btn btn-primary btn-sm" onclick="updateBookingStatus('Delivered')">Mark Delivered</button>
+            <?php if ($deliveryOtp && ($booking['payment_status'] ?? 'unpaid') === 'paid'): ?>
+              <input type="text" id="deliveryOtpInput" class="form-control" maxlength="4" placeholder="Buyer OTP" style="width:115px;padding:6px 10px;letter-spacing:0.12em;font-weight:700;">
+            <?php endif; ?>
+            <button type="button" class="btn btn-primary btn-sm" onclick="updateBookingStatus('Delivered')" <?= ($booking['payment_status'] ?? 'unpaid') !== 'paid' ? 'disabled title="Confirm delivery fare payment first"' : '' ?>>Mark Delivered</button>
+            <?php if (($booking['payment_status'] ?? 'unpaid') !== 'paid'): ?>
+              <span style="font-size:0.8rem;color:var(--bb-muted);">Confirm driver payment above before marking Delivered.</span>
+            <?php endif; ?>
           <?php endif; ?>
         <?php endif; ?>
         <?php if (($isRequester || $isAssignedDriver) && in_array($booking['status'], ['Requested', 'Accepted'], true)): ?>
           <button type="button" class="btn btn-ghost btn-sm" style="color:#DC2626;" onclick="updateBookingStatus('Cancelled')">Cancel Booking</button>
         <?php endif; ?>
       </div>
+
+      <?php if ($canChangeDriver): ?>
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--bb-border);">
+          <form onsubmit="changeBookingDriver(event)" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <strong style="font-size:0.86rem;">Change Driver:</strong>
+            <select id="changeDriverSelect" class="form-select" style="flex:1;min-width:240px;max-width:420px;padding:7px 12px;">
+              <option value="">Open Request (Any Available Driver)</option>
+              <?php foreach ($allDrivers as $drv): ?>
+                <option value="<?= (int)$drv['id'] ?>" <?= (int)($booking['driver_id'] ?? 0) === (int)$drv['id'] ? 'selected' : '' ?>>
+                  <?= e($drv['full_name']) ?> &mdash; <?= e($drv['vehicle_type']) ?> (<?= e($drv['vehicle_capacity']) ?>, <?= e($drv['city']) ?>) [<?= e($drv['availability_status']) ?>]
+                </option>
+              <?php endforeach; ?>
+            </select>
+            <button type="submit" class="btn btn-secondary btn-sm">Update Driver</button>
+          </form>
+        </div>
+      <?php endif; ?>
     </div>
 
     <!-- Fare Negotiation -->
@@ -200,11 +308,56 @@ async function acceptFareOffer(offerId) {
   } catch (err) { showToast(err.message, 'error'); }
 }
 
+async function markDeliveryPaid(e) {
+  e.preventDefault();
+  const fd = new FormData();
+  fd.append('action', 'mark_delivery_paid');
+  fd.append('booking_id', BOOKING_ID);
+  fd.append('payment_method', document.getElementById('drvPayMethod').value);
+  fd.append('payment_reference', document.getElementById('drvPayRef').value);
+  fd.append('csrf_token', window.BUILDBACK_CSRF);
+  try {
+    const res = await bbFetch(`${window.BUILDBACK_BASE}/api/transport.php`, { method: 'POST', body: fd });
+    showToast(res.message, 'success');
+    location.reload();
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
+async function confirmDeliveryPayment() {
+  const fd = new FormData();
+  fd.append('action', 'confirm_delivery_payment');
+  fd.append('booking_id', BOOKING_ID);
+  fd.append('csrf_token', window.BUILDBACK_CSRF);
+  try {
+    const res = await bbFetch(`${window.BUILDBACK_BASE}/api/transport.php`, { method: 'POST', body: fd });
+    showToast(res.message, 'success');
+    location.reload();
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
+async function changeBookingDriver(e) {
+  e.preventDefault();
+  const fd = new FormData();
+  fd.append('action', 'change_driver');
+  fd.append('booking_id', BOOKING_ID);
+  fd.append('driver_id', document.getElementById('changeDriverSelect').value);
+  fd.append('csrf_token', window.BUILDBACK_CSRF);
+  try {
+    const res = await bbFetch(`${window.BUILDBACK_BASE}/api/transport.php`, { method: 'POST', body: fd });
+    showToast(res.message, 'success');
+    location.reload();
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
 async function updateBookingStatus(status) {
   const fd = new FormData();
   fd.append('action', 'update_booking_status');
   fd.append('booking_id', BOOKING_ID);
   fd.append('status', status);
+  const otpEl = document.getElementById('deliveryOtpInput');
+  if (status === 'Delivered' && otpEl) {
+    fd.append('delivery_otp', otpEl.value.trim());
+  }
   fd.append('csrf_token', window.BUILDBACK_CSRF);
   try {
     const res = await bbFetch(`${window.BUILDBACK_BASE}/api/transport.php`, { method: 'POST', body: fd });

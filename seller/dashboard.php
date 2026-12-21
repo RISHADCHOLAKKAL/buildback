@@ -8,7 +8,11 @@ $pdo = db();
 
 $totalListings = (int)$pdo->query("SELECT COUNT(*) FROM materials WHERE seller_id = {$uid}")->fetchColumn();
 $activeListings = (int)$pdo->query("SELECT COUNT(*) FROM materials WHERE seller_id = {$uid} AND status = 'Available'")->fetchColumn();
+$reservedListings = (int)$pdo->query("SELECT COUNT(*) FROM materials WHERE seller_id = {$uid} AND status = 'Reserved'")->fetchColumn();
+$soldListings = (int)$pdo->query("SELECT COUNT(*) FROM materials WHERE seller_id = {$uid} AND status = 'Sold'")->fetchColumn();
 $pendingOffers = (int)$pdo->query("SELECT COUNT(*) FROM offers WHERE seller_id = {$uid} AND status IN ('pending','countered')")->fetchColumn();
+$paidRevenue = (float)$pdo->query("SELECT COALESCE(SUM(total_amount),0) FROM transactions WHERE seller_id = {$uid} AND payment_status = 'paid' AND status != 'cancelled'")->fetchColumn();
+$pendingRevenue = (float)$pdo->query("SELECT COALESCE(SUM(total_amount),0) FROM transactions WHERE seller_id = {$uid} AND payment_status IN ('unpaid','marked_paid') AND status IN ('pending_confirmation','confirmed')")->fetchColumn();
 $salesTotal = (float)$pdo->query("SELECT COALESCE(SUM(total_amount),0) FROM transactions WHERE seller_id = {$uid} AND status IN ('confirmed','completed')")->fetchColumn();
 
 $recentOffersStmt = $pdo->prepare(
@@ -35,6 +39,7 @@ $recentListings = $recentListingsStmt->fetchAll();
 
 $pageTitle = 'Seller Dashboard — BuildBack';
 $sidebarActive = 'seller_dash';
+$includeChartJs = true;
 require_once __DIR__ . '/../includes/header.php';
 ?>
 <div class="bb-container bb-dashboard-wrap">
@@ -59,9 +64,24 @@ require_once __DIR__ . '/../includes/header.php';
 
     <div class="bb-grid bb-grid-4">
       <div class="kpi-card"><div class="kpi-label">Total Listings</div><div class="kpi-value"><?= $totalListings ?></div></div>
-      <div class="kpi-card"><div class="kpi-label">Available Stock</div><div class="kpi-value" style="color:var(--bb-green-text);"><?= $activeListings ?></div></div>
+      <div class="kpi-card"><div class="kpi-label">Available / Reserved</div><div class="kpi-value" style="color:var(--bb-green-text);"><?= $activeListings ?> / <?= $reservedListings ?></div></div>
+      <div class="kpi-card"><div class="kpi-label">Sold Lots</div><div class="kpi-value" style="color:var(--bb-sky-text);"><?= $soldListings ?></div></div>
       <div class="kpi-card"><div class="kpi-label">Active Offers</div><div class="kpi-value" style="color:var(--bb-terracotta);"><?= $pendingOffers ?></div></div>
-      <div class="kpi-card"><div class="kpi-label">Confirmed Revenue</div><div class="kpi-value"><?= format_currency($salesTotal) ?></div></div>
+    </div>
+
+    <div class="bb-grid bb-grid-2">
+      <div class="kpi-card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+        <div>
+          <div class="kpi-label">Verified Paid Earnings</div>
+          <div class="kpi-value" style="color:var(--bb-green-text);"><?= format_currency($paidRevenue) ?></div>
+          <div style="font-size:0.8rem;color:var(--bb-muted);margin-top:4px;">Pending Payment: <strong><?= format_currency($pendingRevenue) ?></strong></div>
+        </div>
+        <a href="<?= BASE_URL ?>/buyer/transactions.php" class="btn btn-primary btn-sm">Sales &amp; Deals &rarr;</a>
+      </div>
+      <div class="bb-card bb-card-body" style="padding:16px 20px;">
+        <div class="kpi-label" style="margin-bottom:8px;">Inventory Breakdown</div>
+        <canvas id="sellerStockChart" height="90"></canvas>
+      </div>
     </div>
 
     <div class="bb-grid bb-grid-2">
@@ -118,5 +138,28 @@ require_once __DIR__ . '/../includes/header.php';
     </div>
   </main>
 </div>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const ctx = document.getElementById('sellerStockChart');
+  if (!ctx || typeof Chart === 'undefined') return;
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Available', 'Reserved', 'Sold'],
+      datasets: [{
+        label: 'Listings',
+        data: [<?= $activeListings ?>, <?= $reservedListings ?>, <?= $soldListings ?>],
+        backgroundColor: ['#15803D', '#B45309', '#1E3A8A'],
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+    }
+  });
+});
+</script>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
 

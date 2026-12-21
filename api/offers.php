@@ -115,6 +115,14 @@ if ($action === 'accept_offer' || $action === 'reject_offer') {
     $pdo->beginTransaction();
     try {
         if ($action === 'accept_offer') {
+            $dupTx = $pdo->prepare('SELECT id FROM transactions WHERE offer_id = ? LIMIT 1');
+            $dupTx->execute([$offerId]);
+            $existingTxId = (int)$dupTx->fetchColumn();
+            if ($existingTxId > 0) {
+                $pdo->rollBack();
+                json_response(['success' => true, 'message' => 'This offer was already accepted. Opening your order.', 'tx_id' => $existingTxId]);
+            }
+
             $pdo->prepare("UPDATE offers SET status = 'accepted', responded_at = NOW() WHERE id = ?")->execute([$offerId]);
 
             // Create pending confirmation transaction for Buyer + Seller final agreement
@@ -129,8 +137,9 @@ if ($action === 'accept_offer' || $action === 'reject_offer') {
                 $txCode, (int)$offer['material_id'], $offerId, (int)$offer['buyer_id'], (int)$offer['seller_id'],
                 $offer['quantity'], $offer['unit_price'], $offer['total_price'], $buyerConfirmed, $sellerConfirmed
             ]);
+            $newTxId = (int)$pdo->lastInsertId();
 
-            $sysBody = "Offer ACCEPTED by {$user['full_name']}! Deal {$txCode} created for " . format_currency($offer['total_price']) . ". Both parties can now confirm final quantity & price in Deals.";
+            $sysBody = "Offer ACCEPTED by {$user['full_name']}! Order {$txCode} created for " . format_currency($offer['total_price']) . ". Proceed to the 4-Step Order & Payment Flow.";
             $pdo->prepare("INSERT INTO messages (conversation_id, sender_id, message_type, body, offer_id) VALUES (?, ?, 'system', ?, ?)")
                 ->execute([(int)$offer['conversation_id'], $uid, $sysBody, $offerId]);
             $pdo->prepare('UPDATE conversations SET last_message_at = NOW() WHERE id = ?')->execute([(int)$offer['conversation_id']]);
@@ -140,11 +149,11 @@ if ($action === 'accept_offer' || $action === 'reject_offer') {
                 (int)$offer['offered_by'],
                 'offer_accepted',
                 'Offer Accepted!',
-                "Your offer of " . format_currency($offer['total_price']) . " for {$offer['material_title']} was accepted. Confirm final deal details.",
-                BASE_URL . '/buyer/transactions.php'
+                "Your offer of " . format_currency($offer['total_price']) . " for {$offer['material_title']} was accepted. Open the 4-Step Flow to confirm and pay.",
+                BASE_URL . '/pages/order_flow.php?tx_id=' . $newTxId
             );
 
-            json_response(['success' => true, 'message' => 'Offer accepted! Proceed to Deals & Transactions for final confirmation.']);
+            json_response(['success' => true, 'tx_id' => $newTxId, 'message' => 'Offer accepted! Proceed to 4-Step Order Flow for final confirmation.']);
         } else {
             $pdo->prepare("UPDATE offers SET status = 'rejected', responded_at = NOW() WHERE id = ?")->execute([$offerId]);
             $sysBody = "Offer of " . format_currency($offer['total_price']) . " was declined by {$user['full_name']}.";

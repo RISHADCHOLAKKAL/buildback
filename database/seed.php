@@ -129,12 +129,12 @@ if (!$existingAdmin) {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     );
 
-    // Admin
+    // Admin (Administrator only — not a buyer or seller)
     $userInsert->execute([
         'BuildBack Admin', 'admin@buildback.local', '+91 9800000001',
-        password_hash('Admin@123', PASSWORD_DEFAULT), 'admin', 1, 1,
+        password_hash('Admin@123', PASSWORD_DEFAULT), 'admin', 0, 0,
         'BuildBack HQ, Indiranagar', 'Bengaluru', 'Karnataka', 12.9716, 77.5946,
-        'Platform administrator managing verifications, safety, and operations.', 'active', 1, 1, 0
+        'Platform administrator managing verifications, safety, and operations.', 'active', 1, 0, 0
     ]);
 
     // Seller / Buyer 1
