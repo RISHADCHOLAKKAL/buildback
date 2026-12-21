@@ -31,9 +31,27 @@ if ($action === 'create_offer' || $action === 'counter_offer') {
     try {
         if ($action === 'counter_offer') {
             $origOfferId = (int)($_POST['offer_id'] ?? 0);
-            if ($origOfferId > 0) {
-                $pdo->prepare("UPDATE offers SET status = 'countered', responded_at = NOW() WHERE id = ? AND conversation_id = ?")->execute([$origOfferId, $convId]);
+            $origStmt = $pdo->prepare('SELECT * FROM offers WHERE id = ? AND conversation_id = ? LIMIT 1');
+            $origStmt->execute([$origOfferId, $convId]);
+            $origOffer = $origStmt->fetch();
+            if (!$origOffer) {
+                $pdo->rollBack();
+                json_response(['success' => false, 'message' => 'Original offer not found.'], 404);
             }
+            if ((int)$origOffer['offered_by'] === $uid) {
+                $pdo->rollBack();
+                json_response(['success' => false, 'message' => 'You cannot counter your own offer.'], 400);
+            }
+            if ($origOffer['status'] !== 'pending') {
+                $pdo->rollBack();
+                json_response(['success' => false, 'message' => 'This offer has already been ' . $origOffer['status'] . '.'], 400);
+            }
+            if (strtotime($origOffer['expires_at']) <= time()) {
+                $pdo->prepare("UPDATE offers SET status = 'expired' WHERE id = ?")->execute([$origOfferId]);
+                $pdo->commit();
+                json_response(['success' => false, 'message' => 'This offer has expired.'], 400);
+            }
+            $pdo->prepare("UPDATE offers SET status = 'countered', responded_at = NOW() WHERE id = ? AND conversation_id = ?")->execute([$origOfferId, $convId]);
         }
 
         $offStmt = $pdo->prepare(
@@ -90,7 +108,7 @@ if ($action === 'accept_offer' || $action === 'reject_offer') {
         $pdo->prepare("UPDATE offers SET status = 'expired' WHERE id = ?")->execute([$offerId]);
         json_response(['success' => false, 'message' => 'This offer has expired.'], 400);
     }
-    if (!in_array($offer['status'], ['pending', 'countered'], true)) {
+    if ($offer['status'] !== 'pending') {
         json_response(['success' => false, 'message' => 'Offer is already ' . $offer['status'] . '.'], 400);
     }
 

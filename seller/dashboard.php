@@ -53,7 +53,7 @@ require_once __DIR__ . '/../includes/header.php';
 
     <?php if (!$user['seller_verified']): ?>
       <div class="bb-alert bb-alert-warning">
-        <span>Your seller profile is not yet verified. <a href="<?= BASE_URL ?>/pages/profile.php" style="text-decoration:underline;font-weight:700;">Submit verification documents</a> to earn the Verified Seller badge.</span>
+        <span>Your seller profile is not yet verified. <a href="<?= BASE_URL ?>/pages/profile.php#kyc-verification" style="text-decoration:underline;font-weight:700;">Fill Seller KYC Verification</a> to earn the Verified Seller badge.</span>
       </div>
     <?php endif; ?>
 

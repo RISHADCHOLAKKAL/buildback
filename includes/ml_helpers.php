@@ -249,3 +249,204 @@ function get_demand_analysis(): array {
         'demand_locations' => $demandLocations,
     ];
 }
+
+/**
+ * Canonical sub-types / grades per construction material category (matches material_resale_prices.csv).
+ */
+function get_material_subtypes_map(): array {
+    return [
+        'Bricks' => [
+            'Red Clay Wire-Cut Bricks',
+            'Fly-Ash Building Bricks',
+            'AAC Lightweight Concrete Blocks',
+        ],
+        'Cement' => [
+            'OPC 53 Grade Cement (50kg Bag)',
+            'PPC Construction Cement (50kg Bag)',
+            'White Cement / Wall Putty (40kg Bag)',
+        ],
+        'Tiles' => [
+            'Vitrified Floor Tiles (600x600mm)',
+            'Ceramic Wall Tiles (Glossy)',
+            'Natural Granite / Stone Slab Tiles',
+        ],
+        'Steel' => [
+            'Fe-550D TMT Steel Rebars (12mm)',
+            'Mild Steel I-Beam Section',
+            'MS Angle & Channel Fabrication Steel',
+        ],
+        'Sand' => [
+            'Washed M-Sand (Plastering Grade)',
+            'Natural River Sand (Screened)',
+            'Coarse Concreting M-Sand',
+        ],
+        'Gravel' => [
+            '20mm Crushed Stone Aggregate',
+            '12mm Blue Metal Stone Chips',
+            '40mm Foundation Ballast Stone',
+        ],
+        'Wood' => [
+            'Burma Teak Timber Plank',
+            'Marine BWR Plywood Sheet (18mm)',
+            'Pine Shuttering Timber Batten',
+        ],
+        'Pipes' => [
+            'CPVC Plumbing Pipe (1.5-inch, 3m)',
+            'UPVC SWR Drainage Pipe (110mm)',
+            'GI Heavy Duty Water Pipe (3m)',
+        ],
+        'Doors' => [
+            'Solid Veneer Flush Main Door',
+            'Seasoned Teak Panel Door',
+            'Powder-Coated Steel Safety Door',
+        ],
+        'Windows' => [
+            'UPVC Double-Glazed Sliding Window',
+            'Aluminum 3-Track Glass Window',
+            'Wooden Casement Window with Grill',
+        ],
+        'Electrical Materials' => [
+            '2.5 sq.mm Copper Armoured Cable Coil',
+            '8-Way Metal Distribution Board',
+            'PVC Heavy Conduit Bundle (25mm)',
+        ],
+        'Plumbing Materials' => [
+            'Brass & Cast Iron Gate Valve Lot',
+            'Ceramic Wash Basin & Pedestal',
+            'CPVC Brass Elbow & Tee Valve Pack',
+        ],
+        'Roofing Materials' => [
+            'Galvanized Corrugated GI Sheet (10ft)',
+            'Colour-Coated Profile Roofing Sheet',
+            'Polycarbonate Daylight Roof Panel',
+        ],
+        'Other Construction Materials' => [
+            'Modular Steel Scaffolding H-Frame',
+            'Toughened Clear Glass Partition Panel',
+            'Exterior Acrylic Primer Drum (20L)',
+        ],
+    ];
+}
+
+/**
+ * Shared ML Resale Price Prediction helper used by both api/ai_price.php and api/ai_quality.php.
+ * Runs ai/price_predictor.py against ai/dataset/material_resale_prices.csv + live MySQL records
+ * and optionally logs the result to price_predictions.
+ */
+function run_ml_price_prediction(array $params, bool $saveRecord = true): array {
+    $pdo = db();
+    $categoryId = (int)($params['category_id'] ?? 0);
+    if ($categoryId <= 0) {
+        return ['status' => 'insufficient_data', 'message' => 'Material category is required for price prediction.'];
+    }
+
+    $catStmt = $pdo->prepare('SELECT name, default_unit FROM categories WHERE id = ? LIMIT 1');
+    $catStmt->execute([$categoryId]);
+    $catRow = $catStmt->fetch() ?: [];
+    $categoryName = (string)($catRow['name'] ?? '');
+    $defaultUnit = (string)($catRow['default_unit'] ?? 'Units');
+
+    $refPrice = isset($params['reference_price']) && $params['reference_price'] !== '' ? (float)$params['reference_price'] : 0.0;
+    $rawCond = (string)($params['material_condition'] ?? 'Good');
+    $condition = in_array($rawCond, ['New', 'Good', 'Average', 'Damaged'], true) ? $rawCond : 'Good';
+    $subtype = trim((string)($params['material_subtype'] ?? ''));
+    $quantity = max(0.01, (float)($params['quantity'] ?? 1));
+    $ageMonths = (isset($params['age_months']) && $params['age_months'] !== '' && $params['age_months'] !== null)
+        ? max(0, (int)$params['age_months']) : null;
+    $city = trim((string)($params['location_city'] ?? ''));
+    $sellerPrice = (isset($params['seller_price']) && $params['seller_price'] !== '' && $params['seller_price'] !== null)
+        ? (float)$params['seller_price'] : null;
+    $userId = !empty($params['user_id']) ? (int)$params['user_id'] : null;
+    $materialId = !empty($params['material_id']) ? (int)$params['material_id'] : null;
+
+    $matRows = $pdo->query(
+        "SELECT m.category_id, c.name AS category_name, m.title, m.quantity, m.expected_price, m.original_price,
+                m.material_age_months AS age_months, m.material_condition AS `condition`, m.city
+         FROM materials m
+         LEFT JOIN categories c ON c.id = m.category_id
+         WHERE m.expected_price > 0 AND m.quantity > 0"
+    )->fetchAll();
+
+    $txRows = $pdo->query(
+        "SELECT m.category_id, c.name AS category_name, m.title, t.agreed_quantity AS quantity, t.total_amount AS expected_price,
+                (CASE WHEN m.original_price IS NOT NULL AND m.quantity > 0 THEN m.original_price * (t.agreed_quantity / m.quantity) ELSE NULL END) AS original_price,
+                m.material_age_months AS age_months, m.material_condition AS `condition`, m.city
+         FROM transactions t
+         INNER JOIN materials m ON m.id = t.material_id
+         LEFT JOIN categories c ON c.id = m.category_id
+         WHERE t.status IN ('confirmed', 'completed') AND t.total_amount > 0 AND t.agreed_quantity > 0"
+    )->fetchAll();
+
+    $trainingRows = array_merge($matRows, $txRows);
+    $minSamples = (int)get_setting('ai_min_training_samples', (string)AI_MIN_TRAINING_SAMPLES);
+
+    $payload = [
+        'min_samples' => $minSamples,
+        'training_rows' => $trainingRows,
+        'target' => [
+            'category_id' => $categoryId,
+            'category_name' => $categoryName,
+            'material_subtype' => $subtype !== '' ? $subtype : 'Standard',
+            'reference_price' => $refPrice,
+            'material_condition' => $condition,
+            'quantity' => $quantity,
+            'age_months' => $ageMonths,
+            'location_city' => $city,
+            'seller_price' => $sellerPrice,
+        ],
+    ];
+
+    $python = find_python_bin();
+    $script = ROOT_PATH . DIRECTORY_SEPARATOR . 'ai' . DIRECTORY_SEPARATOR . 'price_predictor.py';
+    $cmd = escapeshellarg($python) . ' ' . escapeshellarg($script);
+
+    $descriptors = [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']];
+    $proc = proc_open($cmd, $descriptors, $pipes, ROOT_PATH);
+    $result = null;
+
+    if (is_resource($proc)) {
+        fwrite($pipes[0], json_encode($payload));
+        fclose($pipes[0]);
+        $stdout = stream_get_contents($pipes[1]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        proc_close($proc);
+        $result = json_decode((string)$stdout, true);
+    }
+
+    if (!is_array($result) || empty($result['status'])) {
+        return ['status' => 'unavailable', 'message' => 'ML Price Predictor is currently unavailable.'];
+    }
+
+    $result['unit'] = $defaultUnit;
+    $result['category_name'] = $categoryName;
+    $result['condition_used'] = $condition;
+
+    if ($saveRecord) {
+        $status = ($result['status'] === 'predicted') ? 'predicted' : 'insufficient_data';
+        $stmt = $pdo->prepare(
+            'INSERT INTO price_predictions (user_id, material_id, category_id, reference_price, material_condition, quantity, age_months, location_city, predicted_price, min_price, max_price, seller_price, training_samples_count, model_r2_score, status, details_json)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+        $stmt->execute([
+            $userId,
+            $materialId,
+            $categoryId,
+            $refPrice,
+            $condition,
+            $quantity,
+            $ageMonths,
+            $city ?: null,
+            $result['predicted_price'] ?? null,
+            $result['min_price'] ?? null,
+            $result['max_price'] ?? null,
+            $sellerPrice,
+            (int)($result['training_samples_count'] ?? count($trainingRows)),
+            $result['model_r2_score'] ?? null,
+            $status,
+            json_encode($result),
+        ]);
+    }
+
+    return $result;
+}

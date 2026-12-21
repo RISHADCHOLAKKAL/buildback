@@ -58,8 +58,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($action === 'submit_verification') {
-        $verifType = $_POST['verification_type'] ?? 'seller';
-        if (!in_array($verifType, ['account', 'seller', 'driver'], true)) $verifType = 'seller';
+        $canVerifySeller = !empty($user['can_sell']);
+        $canVerifyDriver = ($user['role'] === 'driver');
+        if (!$canVerifySeller && !$canVerifyDriver) {
+            set_flash('error', 'Verification is only required for Sellers and Drivers.');
+            redirect(BASE_URL . '/pages/profile.php');
+        }
+        $verifType = $_POST['verification_type'] ?? ($canVerifyDriver ? 'driver' : 'seller');
+        $allowedTypes = [];
+        if ($canVerifySeller) $allowedTypes[] = 'seller';
+        if ($canVerifyDriver) $allowedTypes[] = 'driver';
+        if (!in_array($verifType, $allowedTypes, true)) {
+            $verifType = $allowedTypes[0];
+        }
         $docType = trim($_POST['document_type'] ?? '');
         $docNumber = trim($_POST['document_number'] ?? '');
         $bizName = trim($_POST['business_name'] ?? '');
@@ -85,37 +96,91 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$verifStmt = db()->prepare('SELECT * FROM user_verifications WHERE user_id = ? ORDER BY created_at DESC');
-$verifStmt->execute([$userId]);
-$verifications = $verifStmt->fetchAll();
+$needsKyc = !empty($user['can_sell']) || ($user['role'] === 'driver');
+$verifications = [];
+if ($needsKyc) {
+    $verifStmt = db()->prepare("SELECT * FROM user_verifications WHERE user_id = ? AND verification_type IN ('seller', 'driver') ORDER BY created_at DESC");
+    $verifStmt->execute([$userId]);
+    $verifications = $verifStmt->fetchAll();
+}
 
-$pageTitle = 'Profile & Verification — BuildBack';
+$defaultVerifType = ($user['role'] === 'driver') ? 'driver' : 'seller';
+$initials = strtoupper(substr($user['full_name'], 0, 1));
+
+$pageTitle = $needsKyc ? 'Profile & Verification — BuildBack' : 'Profile Settings — BuildBack';
 $sidebarActive = 'profile';
 require_once __DIR__ . '/../includes/header.php';
 ?>
 <div class="bb-container bb-dashboard-wrap">
   <?php require_once __DIR__ . '/../includes/sidebar.php'; ?>
-  <main style="display:flex;flex-direction:column;gap:22px;">
+  <main style="display:flex;flex-direction:column;gap:20px;">
+    <!-- Account Summary Header -->
+    <div class="bb-card bb-card-body" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;">
+      <div style="display:flex;align-items:center;gap:14px;min-width:0;">
+        <?php if (!empty($user['profile_photo'])): ?>
+          <img src="<?= asset_url($user['profile_photo']) ?>" alt="<?= e($user['full_name']) ?>" class="bb-avatar" style="width:56px;height:56px;">
+        <?php else: ?>
+          <div class="bb-avatar" style="width:56px;height:56px;font-size:1.3rem;"><?= e($initials) ?></div>
+        <?php endif; ?>
+        <div style="min-width:0;">
+          <span class="eyebrow"><?= $needsKyc ? 'Account Settings &amp; KYC' : 'Account Settings' ?></span>
+          <h1 class="font-display" style="font-size:1.65rem;margin:2px 0 4px;"><?= e($user['full_name']) ?></h1>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:0.84rem;color:var(--bb-muted);">
+            <span><?= e($user['email']) ?></span>
+            <?php if (!empty($user['can_sell'])): ?>
+              <span class="badge <?= $user['seller_verified'] ? 'badge-green' : 'badge-sand' ?>">Seller KYC: <?= $user['seller_verified'] ? 'Verified' : 'Pending' ?></span>
+            <?php endif; ?>
+            <?php if ($user['role'] === 'driver'): ?>
+              <span class="badge <?= $user['driver_verified'] ? 'badge-green' : 'badge-sand' ?>">Driver KYC: <?= $user['driver_verified'] ? 'Verified' : 'Pending' ?></span>
+            <?php endif; ?>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <?php if ($needsKyc): ?>
+          <a href="#kyc-verification" class="btn btn-terracotta btn-sm">KYC Verification</a>
+        <?php endif; ?>
+        <?php if (!empty($user['can_sell'])): ?>
+          <a href="<?= BASE_URL ?>/seller/dashboard.php" class="btn btn-secondary btn-sm">Seller Dashboard &rarr;</a>
+        <?php endif; ?>
+      </div>
+    </div>
+
+    <?php if (!empty($user['can_sell']) && empty($user['seller_verified'])): ?>
+      <div class="bb-alert bb-alert-warning" style="margin-bottom:0;">
+        <div>
+          <strong>Seller KYC Verification Required for Verified Badge</strong>
+          <div style="font-size:0.86rem;margin-top:2px;">
+            Submit your business or contractor ID document in the <a href="#kyc-verification" style="text-decoration:underline;font-weight:700;">KYC Verification section</a> below for admin approval.
+          </div>
+        </div>
+        <a href="#kyc-verification" class="btn btn-primary btn-sm">Fill KYC Now &darr;</a>
+      </div>
+    <?php endif; ?>
+
+    <!-- 1. Profile & Contact Information -->
     <div class="bb-card bb-card-body">
-      <span class="eyebrow">Account Settings</span>
-      <h1 class="font-display" style="font-size:1.9rem;margin:6px 0 4px;">Profile &amp; Contact Information</h1>
-      <p style="color:var(--bb-muted);margin:0 0 20px;">Manage your contact details, dual buyer/seller capabilities, and photo.</p>
+      <div style="margin-bottom:18px;">
+        <span class="eyebrow">Contact Details</span>
+        <h2 style="font-size:1.25rem;margin:4px 0 4px;">Profile &amp; Location</h2>
+        <p style="color:var(--bb-muted);margin:0;font-size:0.88rem;">Manage your contact info, buyer/seller access, and pickup coordinates.</p>
+      </div>
 
       <form method="post" enctype="multipart/form-data">
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="update_profile">
-        <div class="bb-grid bb-grid-2">
+        <div class="bb-grid bb-grid-2" style="gap:14px;">
           <div class="form-group">
             <label class="form-label">Full Name / Business Name</label>
             <input type="text" name="full_name" class="form-control" value="<?= e($user['full_name']) ?>" required>
           </div>
           <div class="form-group">
             <label class="form-label">Phone Number</label>
-            <input type="text" name="phone" class="form-control" value="<?= e($user['phone']) ?>">
+            <input type="text" name="phone" class="form-control" value="<?= e($user['phone']) ?>" placeholder="+91 98XXXXXXXX">
           </div>
           <div class="form-group">
             <label class="form-label">Address</label>
-            <input type="text" name="address" class="form-control" value="<?= e($user['address']) ?>">
+            <input type="text" name="address" class="form-control" value="<?= e($user['address']) ?>" placeholder="Street, industrial area, or site">
           </div>
           <div class="form-group">
             <label class="form-label">City</label>
@@ -131,19 +196,24 @@ require_once __DIR__ . '/../includes/header.php';
           </div>
           <div class="form-group">
             <label class="form-label">Latitude (for Nearby Discovery)</label>
-            <input type="number" step="0.000001" name="latitude" class="form-control" value="<?= e($user['latitude']) ?>" placeholder="e.g., 12.9716">
+            <input type="number" step="0.000001" name="latitude" id="profLat" class="form-control" value="<?= e($user['latitude']) ?>" placeholder="e.g., 12.9716">
           </div>
           <div class="form-group">
-            <label class="form-label">Longitude</label>
-            <input type="number" step="0.000001" name="longitude" class="form-control" value="<?= e($user['longitude']) ?>" placeholder="e.g., 77.5946">
+            <label class="form-label" style="display:flex;justify-content:space-between;align-items:center;">
+              <span>Longitude</span>
+              <button type="button" onclick="detectProfileCoords()" style="background:none;border:none;padding:0;color:var(--bb-green-text);font-size:0.76rem;font-weight:700;cursor:pointer;">Use My GPS</button>
+            </label>
+            <input type="number" step="0.000001" name="longitude" id="profLng" class="form-control" value="<?= e($user['longitude']) ?>" placeholder="e.g., 77.5946">
           </div>
         </div>
-        <div class="form-group">
+
+        <div class="form-group" style="margin-top:14px;">
           <label class="form-label">Bio / Company Overview</label>
-          <textarea name="bio" class="form-control"><?= e($user['bio']) ?></textarea>
+          <textarea name="bio" class="form-control" placeholder="Describe your company, contractor experience, or typical surplus materials..."><?= e($user['bio']) ?></textarea>
         </div>
+
         <?php if ($user['role'] !== 'driver'): ?>
-          <div style="display:flex;gap:20px;margin-bottom:18px;flex-wrap:wrap;">
+          <div style="display:flex;gap:20px;margin-bottom:16px;flex-wrap:wrap;">
             <label style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:0.9rem;">
               <input type="checkbox" name="can_buy" value="1" <?= $user['can_buy'] ? 'checked' : '' ?>> Enable Buyer Features
             </label>
@@ -156,57 +226,87 @@ require_once __DIR__ . '/../includes/header.php';
       </form>
     </div>
 
-    <div class="bb-grid bb-grid-2">
-      <div class="bb-card bb-card-body">
-        <span class="eyebrow">Trust Badges</span>
-        <h2 style="margin:6px 0 14px;font-size:1.25rem;">Account &amp; Role Verification</h2>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
-          <span class="badge <?= $user['email_verified'] ? 'badge-green' : 'badge-neutral' ?>">Account: <?= $user['email_verified'] ? 'Verified' : 'Unverified' ?></span>
-          <span class="badge <?= $user['seller_verified'] ? 'badge-green' : 'badge-sand' ?>">Seller: <?= $user['seller_verified'] ? 'Verified' : 'Pending / Not Verified' ?></span>
-          <span class="badge <?= $user['driver_verified'] ? 'badge-green' : 'badge-sand' ?>">Driver: <?= $user['driver_verified'] ? 'Verified' : 'Not Verified' ?></span>
-        </div>
+    <!-- 2. Seller & Driver Verification (KYC) + Submission History -->
+    <?php if ($needsKyc): ?>
+    <div class="bb-card bb-card-body" id="kyc-verification">
+      <div style="margin-bottom:18px;">
+        <span class="eyebrow">KYC &amp; Trust Badges</span>
+        <h2 style="margin:4px 0 4px;font-size:1.25rem;">Seller &amp; Driver Verification (KYC)</h2>
+        <p style="margin:0;color:var(--bb-muted);font-size:0.88rem;">Upload GST certificate, contractor license, business ID, or driver &amp; vehicle proof for admin review.</p>
+      </div>
 
+      <div class="bb-grid bb-grid-2" style="gap:24px;align-items:start;">
         <form method="post" enctype="multipart/form-data">
           <?= csrf_field() ?>
           <input type="hidden" name="action" value="submit_verification">
-          <div class="form-group">
-            <label class="form-label">Verification Type</label>
-            <select name="verification_type" class="form-select">
-              <option value="seller">Seller / Contractor Verification</option>
-              <option value="account">Identity / Account Verification</option>
-              <option value="driver">Driver License / Vehicle Verification</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Document Type</label>
-            <input type="text" name="document_type" class="form-control" required placeholder="e.g., GST Certificate, Contractor ID, Driving License">
-          </div>
-          <div class="form-group">
-            <label class="form-label">Document Number</label>
-            <input type="text" name="document_number" class="form-control" required placeholder="ID / Registration Number">
-          </div>
-          <div class="form-group">
-            <label class="form-label">Business Name (Optional)</label>
-            <input type="text" name="business_name" class="form-control">
+          <div class="bb-grid bb-grid-2" style="gap:12px;margin-bottom:12px;">
+            <div class="form-group">
+              <label class="form-label">Verification Type</label>
+              <select name="verification_type" class="form-select">
+                <?php if (!empty($user['can_sell'])): ?>
+                  <option value="seller" <?= $defaultVerifType === 'seller' ? 'selected' : '' ?>>Seller / Contractor Verification</option>
+                <?php endif; ?>
+                <?php if ($user['role'] === 'driver'): ?>
+                  <option value="driver" <?= $defaultVerifType === 'driver' ? 'selected' : '' ?>>Driver License / Vehicle Verification</option>
+                <?php endif; ?>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Document Type</label>
+              <input type="text" name="document_type" class="form-control" required placeholder="e.g., GST Certificate, Contractor ID">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Document Number</label>
+              <input type="text" name="document_number" class="form-control" required placeholder="ID / Registration Number">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Business Name (Optional)</label>
+              <input type="text" name="business_name" class="form-control" placeholder="Company or firm name">
+            </div>
           </div>
           <div class="form-group">
             <label class="form-label">Upload Document (Image or PDF)</label>
             <input type="file" name="document_file" class="form-control" required accept=".jpg,.jpeg,.png,.webp,.pdf">
           </div>
           <div class="form-group">
-            <label class="form-label">Notes</label>
+            <label class="form-label">Notes (Optional)</label>
             <input type="text" name="notes" class="form-control" placeholder="Additional context for reviewer">
           </div>
           <button type="submit" class="btn btn-terracotta">Submit Verification Request</button>
         </form>
-      </div>
 
-      <div class="bb-card bb-card-body">
+        <div style="background:var(--bb-bg);border:1px solid var(--bb-border);border-radius:var(--bb-radius-md);padding:16px;">
+          <h3 style="margin:0 0 12px;font-size:1rem;">Submitted Verification History</h3>
+          <?php if (empty($verifications)): ?>
+            <p style="color:var(--bb-muted);font-size:0.86rem;margin:0;">No verification requests submitted yet. Submit your KYC document on the left to get verified.</p>
+          <?php else: ?>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <?php foreach ($verifications as $v): ?>
+                <div style="padding:10px 12px;background:var(--bb-surface);border:1px solid var(--bb-border);border-radius:var(--bb-radius-md);display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                  <div style="min-width:0;">
+                    <div style="font-weight:600;font-size:0.88rem;"><?= e(ucfirst($v['verification_type'])) ?> &mdash; <?= e($v['document_type']) ?></div>
+                    <div style="font-size:0.78rem;color:var(--bb-muted);"><?= e($v['document_number']) ?> &bull; <?= time_ago($v['created_at']) ?></div>
+                  </div>
+                  <span class="badge <?= status_badge_class($v['status']) ?>"><?= e(ucfirst($v['status'])) ?></span>
+                </div>
+              <?php endforeach; ?>
+            </div>
+          <?php endif; ?>
+        </div>
+      </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- 3. Security & Password -->
+    <div class="bb-card bb-card-body">
+      <div style="margin-bottom:16px;">
         <span class="eyebrow">Security</span>
-        <h2 style="margin:6px 0 14px;font-size:1.25rem;">Change Password</h2>
-        <form method="post">
-          <?= csrf_field() ?>
-          <input type="hidden" name="action" value="change_password">
+        <h2 style="margin:4px 0 0;font-size:1.2rem;">Change Password</h2>
+      </div>
+      <form method="post">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="change_password">
+        <div class="bb-grid bb-grid-3" style="gap:14px;margin-bottom:14px;">
           <div class="form-group">
             <label class="form-label">Current Password</label>
             <input type="password" name="current_password" class="form-control" required>
@@ -219,28 +319,27 @@ require_once __DIR__ . '/../includes/header.php';
             <label class="form-label">Confirm New Password</label>
             <input type="password" name="confirm_password" class="form-control" required minlength="8">
           </div>
-          <button type="submit" class="btn btn-secondary">Update Password</button>
-        </form>
-
-        <h3 style="margin:26px 0 10px;font-size:1.05rem;">Submitted Verification History</h3>
-        <?php if (empty($verifications)): ?>
-          <p style="color:var(--bb-muted);font-size:0.86rem;">No verification requests submitted yet.</p>
-        <?php else: ?>
-          <div style="display:flex;flex-direction:column;gap:8px;">
-            <?php foreach ($verifications as $v): ?>
-              <div style="padding:10px 12px;border:1px solid var(--bb-border);border-radius:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                <div>
-                  <div style="font-weight:600;font-size:0.88rem;"><?= e(ucfirst($v['verification_type'])) ?> &mdash; <?= e($v['document_type']) ?></div>
-                  <div style="font-size:0.78rem;color:var(--bb-muted);"><?= e($v['document_number']) ?> &bull; <?= time_ago($v['created_at']) ?></div>
-                </div>
-                <span class="badge <?= status_badge_class($v['status']) ?>"><?= e(ucfirst($v['status'])) ?></span>
-              </div>
-            <?php endforeach; ?>
-          </div>
-        <?php endif; ?>
-      </div>
+        </div>
+        <button type="submit" class="btn btn-secondary">Update Password</button>
+      </form>
     </div>
   </main>
 </div>
+
+<script>
+function detectProfileCoords() {
+  if (!navigator.geolocation) {
+    showToast('Geolocation is not supported by your browser.', 'warning');
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(pos => {
+    document.getElementById('profLat').value = pos.coords.latitude.toFixed(6);
+    document.getElementById('profLng').value = pos.coords.longitude.toFixed(6);
+    showToast('GPS coordinates filled! Click Save Profile Changes to store.', 'success');
+  }, () => {
+    showToast('Unable to access your GPS location.', 'error');
+  });
+}
+</script>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
 

@@ -26,6 +26,16 @@ $flashes = get_flashes();
   <?php if ($includeLeaflet): ?>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <?php endif; ?>
+  <script>
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem('bb_theme'); } catch (e) {}
+      var theme = (saved === 'dark' || saved === 'light')
+        ? saved
+        : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
   <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css">
   <script>
     window.BUILDBACK_BASE = <?= json_encode(BASE_URL) ?>;
@@ -36,17 +46,8 @@ $flashes = get_flashes();
 <body>
 <header class="bb-navbar-wrap">
   <div class="bb-container bb-navbar">
-    <a href="<?= BASE_URL ?>/index.php" class="bb-brand">
-      <span class="bb-brand-cube" aria-hidden="true">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2">
-          <path d="M12 2L2 7l10 5 10-5-10-5z"/>
-          <path d="M2 17l10 5 10-5"/>
-        </svg>
-      </span>
-      <span>BuildBack</span>
-    </a>
-
     <nav class="bb-nav-links" id="mainNav">
+      <a href="<?= BASE_URL ?>/index.php" class="bb-nav-link <?= $activeNav === 'home' ? 'active' : '' ?>">Home</a>
       <a href="<?= BASE_URL ?>/marketplace/browse.php" class="bb-nav-link <?= $activeNav === 'browse' ? 'active' : '' ?>">Marketplace</a>
       <a href="<?= BASE_URL ?>/marketplace/map.php" class="bb-nav-link <?= $activeNav === 'map' ? 'active' : '' ?>">Map Discovery</a>
       <a href="<?= BASE_URL ?>/ai/quality.php" class="bb-nav-link <?= $activeNav === 'ai' ? 'active' : '' ?>">AI Quality &amp; Pricing</a>
@@ -55,6 +56,10 @@ $flashes = get_flashes();
     </nav>
 
     <div class="bb-nav-actions">
+      <button type="button" id="themeToggleBtn" class="btn-icon-circle" onclick="toggleBuildBackTheme()" title="Toggle Dark Mode" aria-label="Toggle dark mode">
+        <svg id="themeIconSun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <svg id="themeIconMoon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
       <?php if ($currentUser): ?>
         <a href="<?= BASE_URL ?>/chat/inbox.php" class="btn-icon-circle" title="Messages">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>

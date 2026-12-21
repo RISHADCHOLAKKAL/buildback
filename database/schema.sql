@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS `users` (
 CREATE TABLE IF NOT EXISTS `user_verifications` (
     `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     `user_id` INT UNSIGNED NOT NULL,
-    `verification_type` ENUM('account', 'seller', 'driver') NOT NULL,
+    `verification_type` ENUM('seller', 'driver') NOT NULL,
     `document_type` VARCHAR(80) NOT NULL,
     `document_number` VARCHAR(100) DEFAULT NULL,
     `document_file` VARCHAR(255) NOT NULL,

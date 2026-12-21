@@ -243,8 +243,13 @@ if (!$existingAdmin) {
             $price, $origPrice, $age, $cond, 'Available', $addr, $city, $state, $lat, $lng, $views, $feat
         ]);
         $matId = (int)$pdo->lastInsertId();
-        $pair = $palettePairs[$idx % count($palettePairs)];
-        $imgPath = generate_material_svg('seed_mat_' . $matId . '.svg', $title, $catName, $pair[0], $pair[1]);
+        $localJpg = __DIR__ . '/../uploads/materials/seed_mat_' . ($idx + 1) . '.jpg';
+        if (is_file($localJpg)) {
+            $imgPath = 'uploads/materials/seed_mat_' . ($idx + 1) . '.jpg';
+        } else {
+            $pair = $palettePairs[$idx % count($palettePairs)];
+            $imgPath = generate_material_svg('seed_mat_' . $matId . '.svg', $title, $catName, $pair[0], $pair[1]);
+        }
         $imgInsert->execute([$matId, $imgPath]);
     }
 

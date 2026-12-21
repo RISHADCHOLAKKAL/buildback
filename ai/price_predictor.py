@@ -1,16 +1,27 @@
 #!/usr/bin/env python3
 """
 BuildBack Machine Learning Material Price Predictor
-Genuine Random Forest Regression implemented in NumPy (CART Decision Trees + Bootstrap Bagging).
-Predicts resale value retention ratio across heterogeneous construction units (Bricks, Steel, Cement, Doors, etc.),
-trained strictly on real MySQL records passed from PHP.
+Predicts approximate resale prices (total & per-unit, plus min–max range) based on
+material category, material sub-type/grade, condition (New/Good/Average/Damaged),
+age, quantity, reference price, and city.
+
+Combines:
+1. Structured CSV dataset (ai/dataset/material_resale_prices.csv)
+2. Live MySQL marketplace listings & completed transactions passed from PHP
 """
 
 import json
 import math
+import os
 import sys
 import numpy as np
 
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+
+DEFAULT_CSV_PATH = os.path.join(SCRIPT_DIR, "dataset", "material_resale_prices.csv")
+DEFAULT_MODEL_PATH = os.path.join(SCRIPT_DIR, "models", "price_predictor.joblib")
 
 CONDITION_MAP = {"New": 4.0, "Good": 3.0, "Average": 2.0, "Damaged": 1.0}
 
@@ -139,131 +150,222 @@ class RandomForestRegressorNP:
         return np.array([t.predict(row)[0] for t in self.trees], dtype=np.float64)
 
 
-def run_prediction(payload: dict) -> dict:
-    rows = payload.get("training_rows", [])
-    target = payload.get("target", {})
-    min_samples = int(payload.get("min_samples", 15))
-
-    clean_rows = []
+def _normalize_rows(rows: list[dict], cat_id_to_name: dict) -> list[dict]:
+    clean = []
     for r in rows:
         qty = float(r.get("quantity") or 0)
         price = float(r.get("expected_price") or 0)
         if qty <= 0 or price <= 0:
             continue
         unit_price = price / qty
-        orig = float(r.get("original_price") or 0)
-        unit_orig = (orig / qty) if orig > 0 else (unit_price * 1.35)
+        if r.get("unit_orig") is not None:
+            unit_orig = float(r["unit_orig"])
+        else:
+            orig = float(r.get("original_price") or 0)
+            unit_orig = (orig / qty) if orig > 0 else float(r.get("original_unit_price") or (unit_price * 1.35))
         retention_ratio = min(1.05, max(0.15, unit_price / max(1e-3, unit_orig)))
         age = r.get("age_months")
-        clean_rows.append({
-            "category_id": int(r["category_id"]),
+        cat_id = int(r.get("category_id") or 0)
+        cat_name = (r.get("category_name") or cat_id_to_name.get(cat_id) or str(cat_id)).strip()
+        subtype = (r.get("material_subtype") or r.get("title") or "Standard").strip() or "Standard"
+        raw_cond = r.get("condition_label") or r.get("material_condition") or r.get("condition") or "Good"
+        if isinstance(raw_cond, (int, float)):
+            cond_val = float(raw_cond)
+        else:
+            cond_val = CONDITION_MAP.get(str(raw_cond).strip(), 3.0)
+        clean.append({
+            "category_id": cat_id,
+            "category_name": cat_name,
+            "material_subtype": subtype,
             "unit_orig": unit_orig,
-            "condition": CONDITION_MAP.get(r.get("condition", "Good"), 3.0),
+            "condition": cond_val,
             "quantity": qty,
-            "age_months": float(age) if age is not None else None,
-            "city": (r.get("city") or "").strip().lower(),
+            "age_months": float(age) if age not in (None, "") else None,
+            "city": (r.get("city") or "").strip(),
             "unit_price": unit_price,
             "retention_ratio": retention_ratio,
         })
+    return clean
 
-    if len(clean_rows) < min_samples:
+
+def _build_comparison(seller_price, pred_mean: float):
+    if seller_price is None or float(seller_price) <= 0:
+        return None
+    sp = float(seller_price)
+    diff_pct = ((sp - pred_mean) / max(1e-6, pred_mean)) * 100.0
+    if diff_pct < -8.0:
+        verdict = "Great Deal (Below Predicted Market Value)"
+    elif diff_pct <= 10.0:
+        verdict = "Fair Market Price"
+    else:
+        verdict = "Above Predicted Market Value"
+    return {
+        "seller_price": round(sp, 2),
+        "difference_pct": round(diff_pct, 1),
+        "verdict": verdict,
+    }
+
+
+def run_prediction(payload: dict, csv_path: str = DEFAULT_CSV_PATH, model_path: str = DEFAULT_MODEL_PATH) -> dict:
+    db_raw_rows = payload.get("training_rows", [])
+    target = payload.get("target", {})
+    min_samples = int(payload.get("min_samples", 15))
+
+    csv_records = []
+    if os.path.isfile(csv_path):
+        try:
+            from train_price_model import load_csv_records
+            csv_records = load_csv_records(csv_path)
+        except Exception:
+            csv_records = []
+
+    cat_id_to_name = {}
+    for cr in csv_records:
+        if cr.get("category_id") and cr.get("category_name"):
+            cat_id_to_name[int(cr["category_id"])] = cr["category_name"]
+    if target.get("category_id") and target.get("category_name"):
+        cat_id_to_name[int(target["category_id"])] = str(target["category_name"]).strip()
+
+    db_clean = _normalize_rows(db_raw_rows, cat_id_to_name)
+    csv_clean = _normalize_rows(csv_records, cat_id_to_name)
+    combined_rows = csv_clean + db_clean
+
+    if len(combined_rows) < min_samples:
         return {
             "status": "insufficient_data",
-            "training_samples_count": len(clean_rows),
+            "training_samples_count": len(combined_rows),
+            "csv_samples_count": len(csv_clean),
+            "db_samples_count": len(db_clean),
             "required_samples": min_samples,
             "message": (
-                f"Insufficient historical material records ({len(clean_rows)} available, "
+                f"Insufficient historical material records ({len(combined_rows)} available, "
                 f"minimum {min_samples} required) to train a reliable Random Forest Regression model."
             ),
         }
 
-    ages = [r["age_months"] for r in clean_rows if r["age_months"] is not None]
+    ages = [r["age_months"] for r in combined_rows if r["age_months"] is not None]
     median_age = float(np.median(ages)) if ages else 6.0
+    for r in combined_rows:
+        if r["age_months"] is None:
+            r["age_months"] = median_age
 
-    cat_ratios = {}
-    city_ratios = {}
-    global_ratio = float(np.mean([r["retention_ratio"] for r in clean_rows]))
-
-    for r in clean_rows:
-        cat_ratios.setdefault(r["category_id"], []).append(r["retention_ratio"])
-        if r["city"]:
-            city_ratios.setdefault(r["city"], []).append(r["retention_ratio"])
-
-    def encode_row(cat_id, unit_orig, cond_score, qty, age, city):
-        cat_vals = cat_ratios.get(cat_id, [])
-        cat_enc = (sum(cat_vals) + 2.0 * global_ratio) / (len(cat_vals) + 2.0)
-        city_vals = city_ratios.get(city.strip().lower(), [])
-        city_enc = (sum(city_vals) + 3.0 * global_ratio) / (len(city_vals) + 3.0)
-        age_val = float(age) if age is not None else median_age
-        return [
-            cond_score,
-            age_val,
-            math.log1p(max(0.01, qty)),
-            math.log1p(max(0.01, unit_orig)),
-            cat_enc,
-            city_enc,
-        ]
-
-    X = np.array([
-        encode_row(r["category_id"], r["unit_orig"], r["condition"], r["quantity"], r["age_months"], r["city"])
-        for r in clean_rows
-    ], dtype=np.float64)
-    y = np.array([r["retention_ratio"] for r in clean_rows], dtype=np.float64)
-
-    rf = RandomForestRegressorNP(n_estimators=45, max_depth=6, min_samples_leaf=2, seed=42)
-    rf.fit(X, y)
-
+    t_cat_id = int(target.get("category_id") or 0)
+    t_cat_name = (target.get("category_name") or cat_id_to_name.get(t_cat_id) or str(t_cat_id)).strip()
+    t_subtype = (target.get("material_subtype") or "Standard").strip() or "Standard"
     t_qty = max(0.01, float(target.get("quantity") or 1.0))
     t_ref_total = float(target.get("reference_price") or 0.0)
+
     if t_ref_total <= 0:
-        cat_origs = [r["unit_orig"] for r in clean_rows if r["category_id"] == int(target["category_id"])]
-        t_unit_orig = float(np.median(cat_origs)) if cat_origs else float(np.median([r["unit_orig"] for r in clean_rows]))
+        # Prefer exact sub-type unit median first (e.g. Teak vs Pine, OPC 53 vs White Cement, AAC vs Fly-Ash)
+        subtype_origs = [
+            r["unit_orig"] for r in combined_rows
+            if t_subtype.lower() != "standard" and r["material_subtype"].lower() == t_subtype.lower()
+        ]
+        if subtype_origs:
+            t_unit_orig = float(np.median(subtype_origs))
+        else:
+            cat_origs = [
+                r["unit_orig"] for r in combined_rows
+                if (r["category_name"].lower() == t_cat_name.lower() or (t_cat_id > 0 and r["category_id"] == t_cat_id))
+            ]
+            t_unit_orig = float(np.median(cat_origs)) if cat_origs else float(np.median([r["unit_orig"] for r in combined_rows]))
         t_ref_total = t_unit_orig * t_qty
     else:
         t_unit_orig = t_ref_total / t_qty
 
-    t_cond = CONDITION_MAP.get(target.get("material_condition", "Good"), 3.0)
-    t_age = target.get("age_months")
-    t_city = target.get("location_city") or ""
+    t_cond_str = (target.get("material_condition") or "Good").strip()
+    t_cond = CONDITION_MAP.get(t_cond_str, 3.0)
+    t_age = float(target["age_months"]) if target.get("age_months") not in (None, "") else median_age
+    t_city = (target.get("location_city") or "Other").strip().title() or "Other"
 
-    x_target = np.array(
-        encode_row(int(target["category_id"]), t_unit_orig, t_cond, t_qty, t_age, t_city),
-        dtype=np.float64,
-    )
+    used_sklearn = False
+    try:
+        from train_price_model import build_pipeline, records_to_features
+        import joblib
 
-    tree_ratios = np.clip(rf.predict_distribution(x_target), 0.15, 1.0)
+        if len(db_clean) == 0 and os.path.isfile(model_path):
+            bundle = joblib.load(model_path)
+            pipe = bundle["pipeline"]
+            oob_r2 = bundle.get("oob_r2")
+            model_label = f"scikit-learn {bundle.get('algorithm', 'RandomForest')} (CSV Dataset)"
+        else:
+            X_all, y_all, _ = records_to_features(combined_rows)
+            pipe = build_pipeline("RandomForest")
+            pipe.fit(X_all, y_all)
+            oob_r2 = round(float(pipe.named_steps["reg"].oob_score_), 4)
+            model_label = "scikit-learn RandomForestRegressor (CSV + Live DB)"
+
+        x_target_obj = np.array([[
+            t_cond,
+            t_age,
+            math.log1p(max(0.01, t_qty)),
+            math.log1p(max(0.01, t_unit_orig)),
+            t_cat_name,
+            t_subtype,
+            t_city,
+        ]], dtype=object)
+
+        X_enc = pipe.named_steps["prep"].transform(x_target_obj)
+        reg = pipe.named_steps["reg"]
+        tree_ratios = np.clip(
+            np.array([est.predict(X_enc)[0] for est in reg.estimators_], dtype=np.float64),
+            0.15,
+            1.0,
+        )
+        used_sklearn = True
+    except Exception:
+        used_sklearn = False
+
+    if not used_sklearn:
+        cat_ratios = {}
+        city_ratios = {}
+        global_ratio = float(np.mean([r["retention_ratio"] for r in combined_rows]))
+        for r in combined_rows:
+            cat_ratios.setdefault(r["category_name"].lower(), []).append(r["retention_ratio"])
+            if r["city"]:
+                city_ratios.setdefault(r["city"].lower(), []).append(r["retention_ratio"])
+
+        def encode_row(cat_name, unit_orig, cond_score, qty, age, city):
+            cat_vals = cat_ratios.get(cat_name.lower(), [])
+            cat_enc = (sum(cat_vals) + 2.0 * global_ratio) / (len(cat_vals) + 2.0)
+            city_vals = city_ratios.get(city.lower(), [])
+            city_enc = (sum(city_vals) + 3.0 * global_ratio) / (len(city_vals) + 3.0)
+            return [cond_score, age, math.log1p(max(0.01, qty)), math.log1p(max(0.01, unit_orig)), cat_enc, city_enc]
+
+        X = np.array([
+            encode_row(r["category_name"], r["unit_orig"], r["condition"], r["quantity"], r["age_months"], r["city"])
+            for r in combined_rows
+        ], dtype=np.float64)
+        y = np.array([r["retention_ratio"] for r in combined_rows], dtype=np.float64)
+        rf = RandomForestRegressorNP(n_estimators=45, max_depth=6, min_samples_leaf=2, seed=42)
+        rf.fit(X, y)
+        oob_r2 = rf.oob_r2
+        model_label = "Random Forest Regression (45 CART Trees, NumPy)"
+        x_target = np.array(encode_row(t_cat_name, t_unit_orig, t_cond, t_qty, t_age, t_city), dtype=np.float64)
+        tree_ratios = np.clip(rf.predict_distribution(x_target), 0.15, 1.0)
+
     tree_total_preds = np.maximum(1.0, tree_ratios * t_ref_total)
-
     pred_mean = float(np.mean(tree_total_preds))
+    pred_unit = pred_mean / t_qty
     pred_min = float(np.percentile(tree_total_preds, 15))
     pred_max = float(np.percentile(tree_total_preds, 85))
-
-    seller_price = target.get("seller_price")
-    comparison = None
-    if seller_price is not None and float(seller_price) > 0:
-        sp = float(seller_price)
-        diff_pct = ((sp - pred_mean) / pred_mean) * 100.0
-        if diff_pct < -8.0:
-            verdict = "Great Deal (Below Predicted Market Value)"
-        elif diff_pct <= 10.0:
-            verdict = "Fair Market Price"
-        else:
-            verdict = "Above Predicted Market Value"
-        comparison = {
-            "seller_price": round(sp, 2),
-            "difference_pct": round(diff_pct, 1),
-            "verdict": verdict,
-        }
+    retention_pct = round(float(np.mean(tree_ratios)) * 100.0, 1)
 
     return {
         "status": "predicted",
-        "model": "Random Forest Regression (45 CART Trees, NumPy)",
-        "training_samples_count": len(clean_rows),
-        "model_r2_score": rf.oob_r2,
+        "model": model_label,
+        "material_subtype": t_subtype,
+        "training_samples_count": len(combined_rows),
+        "csv_samples_count": len(csv_clean),
+        "db_samples_count": len(db_clean),
+        "model_r2_score": oob_r2,
         "predicted_price": round(pred_mean, 2),
+        "predicted_unit_price": round(pred_unit, 2),
+        "reference_total_price": round(t_ref_total, 2),
+        "retention_pct": retention_pct,
         "min_price": round(min(pred_min, pred_mean * 0.92), 2),
         "max_price": round(max(pred_max, pred_mean * 1.08), 2),
-        "comparison": comparison,
+        "comparison": _build_comparison(target.get("seller_price"), pred_mean),
     }
 
 

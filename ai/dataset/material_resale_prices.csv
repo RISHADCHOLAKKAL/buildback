@@ -1,0 +1,631 @@
+record_id,category_id,category_name,material_subtype,unit,quantity,original_unit_price,original_price,material_condition,age_months,city,resale_unit_price,expected_price,retention_ratio
+1,1,Bricks,Red Clay Wire-Cut Bricks,Pieces,4519,10.77,48669.63,New,0,Mumbai,9.16,41394.04,0.8505
+2,1,Bricks,Red Clay Wire-Cut Bricks,Pieces,4962,11.2,55574.4,Good,4,Delhi,7.03,34882.86,0.6277
+3,1,Bricks,Red Clay Wire-Cut Bricks,Pieces,4392,9.22,40494.24,Average,9,Pune,4.64,20378.88,0.5033
+4,1,Bricks,Red Clay Wire-Cut Bricks,Pieces,1340,10.98,14713.2,Damaged,25,Hyderabad,2.92,3912.8,0.2659
+5,1,Bricks,Red Clay Wire-Cut Bricks,Pieces,911,11.07,10084.77,New,1,Chennai,8.65,7880.15,0.7814
+6,1,Bricks,Red Clay Wire-Cut Bricks,Pieces,4010,9.39,37653.9,Good,13,Bengaluru,6.57,26345.7,0.6997
+7,1,Bricks,Red Clay Wire-Cut Bricks,Pieces,3087,9.94,30684.78,Average,17,Mumbai,5.56,17163.72,0.5594
+8,1,Bricks,Red Clay Wire-Cut Bricks,Pieces,3227,9.55,30817.85,Damaged,17,Delhi,2.32,7486.64,0.2429
+9,1,Bricks,Red Clay Wire-Cut Bricks,Pieces,4317,9.55,41227.35,New,2,Pune,7.96,34363.32,0.8335
+10,1,Bricks,Red Clay Wire-Cut Bricks,Pieces,2635,11.11,29274.85,Good,13,Hyderabad,7.67,20210.45,0.6904
+11,1,Bricks,Red Clay Wire-Cut Bricks,Pieces,3411,9.22,31449.42,Average,13,Chennai,5.1,17396.1,0.5531
+12,1,Bricks,Red Clay Wire-Cut Bricks,Pieces,763,9.27,7073.01,Damaged,39,Bengaluru,1.73,1319.99,0.1866
+13,1,Bricks,Red Clay Wire-Cut Bricks,Pieces,2666,9.74,25966.84,New,1,Mumbai,8.98,23940.68,0.922
+14,1,Bricks,Red Clay Wire-Cut Bricks,Pieces,3207,9.24,29632.68,Good,4,Delhi,7.31,23443.17,0.7911
+15,1,Bricks,Red Clay Wire-Cut Bricks,Pieces,755,9.05,6832.75,Average,13,Pune,4.85,3661.75,0.5359
+16,1,Bricks,Fly-Ash Building Bricks,Pieces,5561,6.92,38482.12,Good,2,Delhi,4.6,25580.6,0.6647
+17,1,Bricks,Fly-Ash Building Bricks,Pieces,580,7.67,4448.6,Average,10,Pune,4.0,2320.0,0.5215
+18,1,Bricks,Fly-Ash Building Bricks,Pieces,1363,8.48,11558.24,Damaged,21,Hyderabad,1.58,2153.54,0.1863
+19,1,Bricks,Fly-Ash Building Bricks,Pieces,3092,8.21,25385.32,New,1,Chennai,7.3,22571.6,0.8892
+20,1,Bricks,Fly-Ash Building Bricks,Pieces,1216,7.55,9180.8,Good,10,Bengaluru,5.64,6858.24,0.747
+21,1,Bricks,Fly-Ash Building Bricks,Pieces,668,7.29,4869.72,Average,10,Mumbai,4.27,2852.36,0.5857
+22,1,Bricks,Fly-Ash Building Bricks,Pieces,532,7.3,3883.6,Damaged,40,Delhi,1.35,718.2,0.1849
+23,1,Bricks,Fly-Ash Building Bricks,Pieces,3337,7.66,25561.42,New,0,Pune,6.29,20989.73,0.8211
+24,1,Bricks,Fly-Ash Building Bricks,Pieces,3544,6.92,24524.48,Good,13,Hyderabad,4.83,17117.52,0.698
+25,1,Bricks,Fly-Ash Building Bricks,Pieces,509,7.54,3837.86,Average,16,Chennai,3.47,1766.23,0.4602
+26,1,Bricks,Fly-Ash Building Bricks,Pieces,4467,7.72,34485.24,Damaged,37,Bengaluru,2.22,9916.74,0.2876
+27,1,Bricks,Fly-Ash Building Bricks,Pieces,803,8.11,6512.33,New,0,Mumbai,7.11,5709.33,0.8767
+28,1,Bricks,Fly-Ash Building Bricks,Pieces,837,6.64,5557.68,Good,11,Delhi,4.64,3883.68,0.6988
+29,1,Bricks,Fly-Ash Building Bricks,Pieces,5350,7.93,42425.5,Average,17,Pune,3.16,16906.0,0.3985
+30,1,Bricks,Fly-Ash Building Bricks,Pieces,3703,7.86,29105.58,Damaged,32,Hyderabad,2.5,9257.5,0.3181
+31,1,Bricks,AAC Lightweight Concrete Blocks,Pieces,472,61.29,28928.88,Average,23,Pune,25.21,11899.12,0.4113
+32,1,Bricks,AAC Lightweight Concrete Blocks,Pieces,204,67.79,13829.16,Damaged,27,Hyderabad,15.85,3233.4,0.2338
+33,1,Bricks,AAC Lightweight Concrete Blocks,Pieces,466,61.03,28439.98,New,3,Chennai,52.54,24483.64,0.8609
+34,1,Bricks,AAC Lightweight Concrete Blocks,Pieces,1018,65.88,67065.84,Good,8,Bengaluru,49.04,49922.72,0.7444
+35,1,Bricks,AAC Lightweight Concrete Blocks,Pieces,919,63.54,58393.26,Average,25,Mumbai,33.56,30841.64,0.5282
+36,1,Bricks,AAC Lightweight Concrete Blocks,Pieces,129,60.25,7772.25,Damaged,40,Delhi,11.96,1542.84,0.1985
+37,1,Bricks,AAC Lightweight Concrete Blocks,Pieces,656,67.82,44489.92,New,3,Pune,59.25,38868.0,0.8736
+38,1,Bricks,AAC Lightweight Concrete Blocks,Pieces,303,66.15,20043.45,Good,3,Hyderabad,48.67,14747.01,0.7358
+39,1,Bricks,AAC Lightweight Concrete Blocks,Pieces,1061,55.79,59193.19,Average,20,Chennai,25.99,27575.39,0.4659
+40,1,Bricks,AAC Lightweight Concrete Blocks,Pieces,130,57.44,7467.2,Damaged,15,Bengaluru,14.44,1877.2,0.2514
+41,1,Bricks,AAC Lightweight Concrete Blocks,Pieces,963,66.14,63692.82,New,4,Mumbai,56.64,54544.32,0.8564
+42,1,Bricks,AAC Lightweight Concrete Blocks,Pieces,403,71.58,28846.74,Good,10,Delhi,45.92,18505.76,0.6415
+43,1,Bricks,AAC Lightweight Concrete Blocks,Pieces,567,66.55,37733.85,Average,15,Pune,28.65,16244.55,0.4305
+44,1,Bricks,AAC Lightweight Concrete Blocks,Pieces,656,56.58,37116.48,Damaged,28,Hyderabad,11.24,7373.44,0.1987
+45,1,Bricks,AAC Lightweight Concrete Blocks,Pieces,1162,69.57,80840.34,New,0,Chennai,56.19,65292.78,0.8077
+46,2,Cement,OPC 53 Grade Cement (50kg Bag),Bags,132,406.1,53605.2,New,4,Delhi,362.48,47847.36,0.8926
+47,2,Cement,OPC 53 Grade Cement (50kg Bag),Bags,21,409.32,8595.72,Good,2,Pune,290.86,6108.06,0.7106
+48,2,Cement,OPC 53 Grade Cement (50kg Bag),Bags,189,397.58,75142.62,Average,15,Hyderabad,135.33,25577.37,0.3404
+49,2,Cement,OPC 53 Grade Cement (50kg Bag),Bags,37,412.35,15256.95,Damaged,41,Chennai,74.22,2746.14,0.18
+50,2,Cement,OPC 53 Grade Cement (50kg Bag),Bags,224,433.78,97166.72,New,1,Bengaluru,393.82,88215.68,0.9079
+51,2,Cement,OPC 53 Grade Cement (50kg Bag),Bags,174,401.21,69810.54,Good,8,Mumbai,239.53,41678.22,0.597
+52,2,Cement,OPC 53 Grade Cement (50kg Bag),Bags,145,410.36,59502.2,Average,13,Delhi,180.61,26188.45,0.4401
+53,2,Cement,OPC 53 Grade Cement (50kg Bag),Bags,73,402.49,29381.77,Damaged,17,Pune,72.45,5288.85,0.18
+54,2,Cement,OPC 53 Grade Cement (50kg Bag),Bags,44,422.68,18597.92,New,0,Hyderabad,373.45,16431.8,0.8835
+55,2,Cement,OPC 53 Grade Cement (50kg Bag),Bags,22,434.96,9569.12,Good,4,Chennai,281.41,6191.02,0.647
+56,2,Cement,OPC 53 Grade Cement (50kg Bag),Bags,108,396.36,42806.88,Average,15,Bengaluru,152.54,16474.32,0.3849
+57,2,Cement,OPC 53 Grade Cement (50kg Bag),Bags,161,424.78,68389.58,Damaged,10,Mumbai,131.34,21145.74,0.3092
+58,2,Cement,OPC 53 Grade Cement (50kg Bag),Bags,201,407.3,81867.3,New,1,Delhi,338.08,67954.08,0.8301
+59,2,Cement,OPC 53 Grade Cement (50kg Bag),Bags,126,426.27,53710.02,Good,8,Pune,255.43,32184.18,0.5992
+60,2,Cement,OPC 53 Grade Cement (50kg Bag),Bags,25,396.52,9913.0,Average,14,Hyderabad,148.96,3724.0,0.3757
+61,2,Cement,PPC Construction Cement (50kg Bag),Bags,222,358.79,79651.38,Good,7,Pune,207.77,46124.94,0.5791
+62,2,Cement,PPC Construction Cement (50kg Bag),Bags,107,356.35,38129.45,Average,18,Hyderabad,96.52,10327.64,0.2709
+63,2,Cement,PPC Construction Cement (50kg Bag),Bags,73,369.55,26977.15,Damaged,38,Chennai,66.52,4855.96,0.18
+64,2,Cement,PPC Construction Cement (50kg Bag),Bags,238,391.23,93112.74,New,0,Bengaluru,344.99,82107.62,0.8818
+65,2,Cement,PPC Construction Cement (50kg Bag),Bags,158,375.71,59362.18,Good,6,Mumbai,277.25,43805.5,0.7379
+66,2,Cement,PPC Construction Cement (50kg Bag),Bags,231,370.36,85553.16,Average,24,Delhi,66.66,15398.46,0.18
+67,2,Cement,PPC Construction Cement (50kg Bag),Bags,153,392.56,60061.68,Damaged,15,Pune,70.66,10810.98,0.18
+68,2,Cement,PPC Construction Cement (50kg Bag),Bags,293,376.39,110282.27,New,1,Hyderabad,321.33,94149.69,0.8537
+69,2,Cement,PPC Construction Cement (50kg Bag),Bags,44,383.28,16864.32,Good,11,Chennai,221.21,9733.24,0.5771
+70,2,Cement,PPC Construction Cement (50kg Bag),Bags,257,386.55,99343.35,Average,8,Bengaluru,180.59,46411.63,0.4672
+71,2,Cement,PPC Construction Cement (50kg Bag),Bags,136,373.41,50783.76,Damaged,28,Mumbai,67.21,9140.56,0.18
+72,2,Cement,PPC Construction Cement (50kg Bag),Bags,153,388.99,59515.47,New,2,Delhi,341.99,52324.47,0.8792
+73,2,Cement,PPC Construction Cement (50kg Bag),Bags,92,370.91,34123.72,Good,13,Pune,224.07,20614.44,0.6041
+74,2,Cement,PPC Construction Cement (50kg Bag),Bags,207,382.07,79088.49,Average,17,Hyderabad,132.23,27371.61,0.3461
+75,2,Cement,PPC Construction Cement (50kg Bag),Bags,87,381.25,33168.75,Damaged,11,Chennai,70.73,6153.51,0.1855
+76,2,Cement,White Cement / Wall Putty (40kg Bag),Bags,59,628.96,37108.64,Average,22,Hyderabad,165.82,9783.38,0.2636
+77,2,Cement,White Cement / Wall Putty (40kg Bag),Bags,96,678.97,65181.12,Damaged,18,Chennai,122.21,11732.16,0.18
+78,2,Cement,White Cement / Wall Putty (40kg Bag),Bags,106,613.55,65036.3,New,2,Bengaluru,551.94,58505.64,0.8996
+79,2,Cement,White Cement / Wall Putty (40kg Bag),Bags,94,584.79,54970.26,Good,3,Mumbai,436.92,41070.48,0.7471
+80,2,Cement,White Cement / Wall Putty (40kg Bag),Bags,17,668.39,11362.63,Average,24,Delhi,213.28,3625.76,0.3191
+81,2,Cement,White Cement / Wall Putty (40kg Bag),Bags,75,657.02,49276.5,Damaged,31,Pune,118.26,8869.5,0.18
+82,2,Cement,White Cement / Wall Putty (40kg Bag),Bags,83,662.37,54976.71,New,0,Hyderabad,527.0,43741.0,0.7956
+83,2,Cement,White Cement / Wall Putty (40kg Bag),Bags,112,607.18,68004.16,Good,2,Chennai,419.6,46995.2,0.6911
+84,2,Cement,White Cement / Wall Putty (40kg Bag),Bags,49,673.49,33001.01,Average,25,Bengaluru,187.17,9171.33,0.2779
+85,2,Cement,White Cement / Wall Putty (40kg Bag),Bags,108,648.15,70000.2,Damaged,6,Mumbai,199.79,21577.32,0.3082
+86,2,Cement,White Cement / Wall Putty (40kg Bag),Bags,91,644.46,58645.86,New,3,Delhi,532.0,48412.0,0.8255
+87,2,Cement,White Cement / Wall Putty (40kg Bag),Bags,22,585.35,12877.7,Good,8,Pune,331.07,7283.54,0.5656
+88,2,Cement,White Cement / Wall Putty (40kg Bag),Bags,84,608.95,51151.8,Average,18,Hyderabad,149.51,12558.84,0.2455
+89,2,Cement,White Cement / Wall Putty (40kg Bag),Bags,94,687.58,64632.52,Damaged,9,Chennai,123.76,11633.44,0.18
+90,2,Cement,White Cement / Wall Putty (40kg Bag),Bags,104,645.77,67160.08,New,4,Bengaluru,572.3,59519.2,0.8862
+91,3,Tiles,Vitrified Floor Tiles (600x600mm),Sq.Ft,103,74.34,7657.02,New,2,Pune,66.41,6840.23,0.8933
+92,3,Tiles,Vitrified Floor Tiles (600x600mm),Sq.Ft,430,82.58,35509.4,Good,10,Hyderabad,56.62,24346.6,0.6856
+93,3,Tiles,Vitrified Floor Tiles (600x600mm),Sq.Ft,927,83.34,77256.18,Average,15,Chennai,41.29,38275.83,0.4954
+94,3,Tiles,Vitrified Floor Tiles (600x600mm),Sq.Ft,557,63.33,35274.81,Damaged,35,Bengaluru,17.71,9864.47,0.2796
+95,3,Tiles,Vitrified Floor Tiles (600x600mm),Sq.Ft,721,76.04,54824.84,New,1,Mumbai,64.96,46836.16,0.8543
+96,3,Tiles,Vitrified Floor Tiles (600x600mm),Sq.Ft,1086,75.55,82047.3,Good,8,Delhi,55.91,60718.26,0.74
+97,3,Tiles,Vitrified Floor Tiles (600x600mm),Sq.Ft,436,76.2,33223.2,Average,22,Pune,31.42,13699.12,0.4123
+98,3,Tiles,Vitrified Floor Tiles (600x600mm),Sq.Ft,834,74.62,62233.08,Damaged,30,Hyderabad,15.73,13118.82,0.2108
+99,3,Tiles,Vitrified Floor Tiles (600x600mm),Sq.Ft,643,73.7,47389.1,New,4,Chennai,62.89,40438.27,0.8533
+100,3,Tiles,Vitrified Floor Tiles (600x600mm),Sq.Ft,428,89.97,38507.16,Good,13,Bengaluru,61.97,26523.16,0.6888
+101,3,Tiles,Vitrified Floor Tiles (600x600mm),Sq.Ft,514,68.02,34962.28,Average,10,Mumbai,36.38,18699.32,0.5348
+102,3,Tiles,Vitrified Floor Tiles (600x600mm),Sq.Ft,925,64.26,59440.5,Damaged,36,Delhi,16.16,14948.0,0.2515
+103,3,Tiles,Vitrified Floor Tiles (600x600mm),Sq.Ft,214,91.26,19529.64,New,3,Pune,72.51,15517.14,0.7945
+104,3,Tiles,Vitrified Floor Tiles (600x600mm),Sq.Ft,1139,76.07,86643.73,Good,7,Hyderabad,47.7,54330.3,0.6271
+105,3,Tiles,Vitrified Floor Tiles (600x600mm),Sq.Ft,1182,70.72,83591.04,Average,13,Chennai,30.76,36358.32,0.435
+106,3,Tiles,Ceramic Wall Tiles (Glossy),Sq.Ft,520,51.45,26754.0,Good,8,Hyderabad,38.05,19786.0,0.7396
+107,3,Tiles,Ceramic Wall Tiles (Glossy),Sq.Ft,766,51.02,39081.32,Average,24,Chennai,22.18,16989.88,0.4347
+108,3,Tiles,Ceramic Wall Tiles (Glossy),Sq.Ft,536,39.07,20941.52,Damaged,39,Bengaluru,8.15,4368.4,0.2086
+109,3,Tiles,Ceramic Wall Tiles (Glossy),Sq.Ft,535,46.86,25070.1,New,0,Mumbai,42.42,22694.7,0.9052
+110,3,Tiles,Ceramic Wall Tiles (Glossy),Sq.Ft,823,56.03,46112.69,Good,9,Delhi,34.11,28072.53,0.6088
+111,3,Tiles,Ceramic Wall Tiles (Glossy),Sq.Ft,563,49.76,28014.88,Average,19,Pune,20.74,11676.62,0.4168
+112,3,Tiles,Ceramic Wall Tiles (Glossy),Sq.Ft,986,45.66,45020.76,Damaged,41,Hyderabad,10.49,10343.14,0.2297
+113,3,Tiles,Ceramic Wall Tiles (Glossy),Sq.Ft,953,59.38,56589.14,New,1,Chennai,46.18,44009.54,0.7777
+114,3,Tiles,Ceramic Wall Tiles (Glossy),Sq.Ft,198,56.62,11210.76,Good,6,Bengaluru,37.91,7506.18,0.6696
+115,3,Tiles,Ceramic Wall Tiles (Glossy),Sq.Ft,753,40.56,30541.68,Average,13,Mumbai,21.17,15941.01,0.5219
+116,3,Tiles,Ceramic Wall Tiles (Glossy),Sq.Ft,601,48.34,29052.34,Damaged,21,Delhi,10.8,6490.8,0.2234
+117,3,Tiles,Ceramic Wall Tiles (Glossy),Sq.Ft,956,58.27,55706.12,New,2,Pune,45.04,43058.24,0.773
+118,3,Tiles,Ceramic Wall Tiles (Glossy),Sq.Ft,124,47.4,5877.6,Good,4,Hyderabad,34.6,4290.4,0.73
+119,3,Tiles,Ceramic Wall Tiles (Glossy),Sq.Ft,976,61.39,59916.64,Average,8,Chennai,26.38,25746.88,0.4297
+120,3,Tiles,Ceramic Wall Tiles (Glossy),Sq.Ft,242,54.35,13152.7,Damaged,8,Bengaluru,17.09,4135.78,0.3144
+121,3,Tiles,Natural Granite / Stone Slab Tiles,Sq.Ft,546,163.5,89271.0,Average,25,Chennai,74.94,40917.24,0.4583
+122,3,Tiles,Natural Granite / Stone Slab Tiles,Sq.Ft,586,164.43,96355.98,Damaged,6,Bengaluru,35.2,20627.2,0.2141
+123,3,Tiles,Natural Granite / Stone Slab Tiles,Sq.Ft,253,151.36,38294.08,New,2,Mumbai,141.71,35852.63,0.9362
+124,3,Tiles,Natural Granite / Stone Slab Tiles,Sq.Ft,155,131.51,20384.05,Good,4,Delhi,100.38,15558.9,0.7633
+125,3,Tiles,Natural Granite / Stone Slab Tiles,Sq.Ft,562,157.58,88559.96,Average,13,Pune,87.08,48938.96,0.5526
+126,3,Tiles,Natural Granite / Stone Slab Tiles,Sq.Ft,298,137.28,40909.44,Damaged,13,Hyderabad,51.37,15308.26,0.3742
+127,3,Tiles,Natural Granite / Stone Slab Tiles,Sq.Ft,440,158.89,69911.6,New,3,Chennai,129.27,56878.8,0.8136
+128,3,Tiles,Natural Granite / Stone Slab Tiles,Sq.Ft,273,157.53,43005.69,Good,4,Bengaluru,105.14,28703.22,0.6674
+129,3,Tiles,Natural Granite / Stone Slab Tiles,Sq.Ft,149,133.55,19898.95,Average,21,Mumbai,79.66,11869.34,0.5965
+130,3,Tiles,Natural Granite / Stone Slab Tiles,Sq.Ft,526,126.7,66644.2,Damaged,34,Delhi,22.81,11998.06,0.18
+131,3,Tiles,Natural Granite / Stone Slab Tiles,Sq.Ft,179,126.88,22711.52,New,3,Pune,108.39,19401.81,0.8543
+132,3,Tiles,Natural Granite / Stone Slab Tiles,Sq.Ft,410,136.14,55817.4,Good,6,Hyderabad,95.32,39081.2,0.7002
+133,3,Tiles,Natural Granite / Stone Slab Tiles,Sq.Ft,183,138.58,25360.14,Average,13,Chennai,78.39,14345.37,0.5657
+134,3,Tiles,Natural Granite / Stone Slab Tiles,Sq.Ft,267,147.06,39265.02,Damaged,26,Bengaluru,52.02,13889.34,0.3537
+135,3,Tiles,Natural Granite / Stone Slab Tiles,Sq.Ft,355,142.39,50548.45,New,3,Mumbai,125.17,44435.35,0.8791
+136,4,Steel,Fe-550D TMT Steel Rebars (12mm),Kg,2479,73.38,181909.02,New,1,Hyderabad,61.33,152037.07,0.8358
+137,4,Steel,Fe-550D TMT Steel Rebars (12mm),Kg,1953,67.23,131300.19,Good,5,Chennai,42.04,82104.12,0.6253
+138,4,Steel,Fe-550D TMT Steel Rebars (12mm),Kg,1837,70.53,129563.61,Average,26,Bengaluru,36.84,67675.08,0.5223
+139,4,Steel,Fe-550D TMT Steel Rebars (12mm),Kg,527,69.89,36832.03,Damaged,38,Mumbai,15.48,8157.96,0.2215
+140,4,Steel,Fe-550D TMT Steel Rebars (12mm),Kg,2590,70.94,183734.6,New,0,Delhi,63.34,164050.6,0.8929
+141,4,Steel,Fe-550D TMT Steel Rebars (12mm),Kg,1871,66.12,123710.52,Good,9,Pune,43.16,80752.36,0.6528
+142,4,Steel,Fe-550D TMT Steel Rebars (12mm),Kg,255,70.22,17906.1,Average,13,Hyderabad,39.13,9978.15,0.5572
+143,4,Steel,Fe-550D TMT Steel Rebars (12mm),Kg,2569,75.08,192880.52,Damaged,6,Chennai,14.58,37456.02,0.1942
+144,4,Steel,Fe-550D TMT Steel Rebars (12mm),Kg,2616,66.61,174251.76,New,4,Bengaluru,58.41,152800.56,0.8769
+145,4,Steel,Fe-550D TMT Steel Rebars (12mm),Kg,2672,74.6,199331.2,Good,3,Mumbai,57.72,154227.84,0.7737
+146,4,Steel,Fe-550D TMT Steel Rebars (12mm),Kg,1168,70.59,82449.12,Average,28,Delhi,32.74,38240.32,0.4638
+147,4,Steel,Fe-550D TMT Steel Rebars (12mm),Kg,2048,74.58,152739.84,Damaged,6,Pune,27.23,55767.04,0.3651
+148,4,Steel,Fe-550D TMT Steel Rebars (12mm),Kg,2925,67.87,198519.75,New,0,Hyderabad,58.38,170761.5,0.8602
+149,4,Steel,Fe-550D TMT Steel Rebars (12mm),Kg,2067,72.31,149464.77,Good,3,Chennai,47.88,98967.96,0.6621
+150,4,Steel,Fe-550D TMT Steel Rebars (12mm),Kg,1136,74.95,85143.2,Average,24,Bengaluru,37.13,42179.68,0.4954
+151,4,Steel,Mild Steel I-Beam Section,Kg,2061,75.35,155296.35,Good,4,Chennai,53.61,110490.21,0.7115
+152,4,Steel,Mild Steel I-Beam Section,Kg,3539,72.11,255197.29,Average,26,Bengaluru,28.53,100967.67,0.3956
+153,4,Steel,Mild Steel I-Beam Section,Kg,2744,81.66,224075.04,Damaged,27,Mumbai,27.26,74801.44,0.3338
+154,4,Steel,Mild Steel I-Beam Section,Kg,474,75.58,35824.92,New,1,Delhi,68.28,32364.72,0.9034
+155,4,Steel,Mild Steel I-Beam Section,Kg,2022,74.12,149870.64,Good,7,Pune,49.93,100958.46,0.6736
+156,4,Steel,Mild Steel I-Beam Section,Kg,603,72.75,43868.25,Average,21,Hyderabad,36.48,21997.44,0.5014
+157,4,Steel,Mild Steel I-Beam Section,Kg,3840,73.25,281280.0,Damaged,8,Chennai,23.95,91968.0,0.327
+158,4,Steel,Mild Steel I-Beam Section,Kg,1380,76.76,105928.8,New,2,Bengaluru,64.14,88513.2,0.8356
+159,4,Steel,Mild Steel I-Beam Section,Kg,3850,75.56,290906.0,Good,11,Mumbai,57.2,220220.0,0.757
+160,4,Steel,Mild Steel I-Beam Section,Kg,3163,79.81,252439.03,Average,12,Delhi,43.0,136009.0,0.5388
+161,4,Steel,Mild Steel I-Beam Section,Kg,1456,80.74,117557.44,Damaged,38,Pune,20.44,29760.64,0.2532
+162,4,Steel,Mild Steel I-Beam Section,Kg,2872,75.25,216118.0,New,2,Hyderabad,59.93,172118.96,0.7964
+163,4,Steel,Mild Steel I-Beam Section,Kg,734,73.3,53802.2,Good,12,Chennai,47.22,34659.48,0.6442
+164,4,Steel,Mild Steel I-Beam Section,Kg,2409,75.14,181012.26,Average,22,Bengaluru,40.49,97540.41,0.5389
+165,4,Steel,Mild Steel I-Beam Section,Kg,1302,76.8,99993.6,Damaged,21,Mumbai,25.35,33005.7,0.3301
+166,4,Steel,MS Angle & Channel Fabrication Steel,Kg,1796,67.5,121230.0,Average,11,Bengaluru,29.87,53646.52,0.4425
+167,4,Steel,MS Angle & Channel Fabrication Steel,Kg,1472,62.13,91455.36,Damaged,17,Mumbai,13.77,20269.44,0.2216
+168,4,Steel,MS Angle & Channel Fabrication Steel,Kg,1923,60.02,115418.46,New,2,Delhi,53.01,101938.23,0.8832
+169,4,Steel,MS Angle & Channel Fabrication Steel,Kg,2016,69.2,139507.2,Good,6,Pune,42.19,85055.04,0.6097
+170,4,Steel,MS Angle & Channel Fabrication Steel,Kg,2392,60.08,143711.36,Average,17,Hyderabad,28.01,66999.92,0.4662
+171,4,Steel,MS Angle & Channel Fabrication Steel,Kg,1810,65.81,119116.1,Damaged,36,Chennai,11.85,21448.5,0.1801
+172,4,Steel,MS Angle & Channel Fabrication Steel,Kg,1823,65.13,118731.99,New,1,Bengaluru,54.2,98806.6,0.8322
+173,4,Steel,MS Angle & Channel Fabrication Steel,Kg,1205,62.99,75902.95,Good,7,Mumbai,47.53,57273.65,0.7546
+174,4,Steel,MS Angle & Channel Fabrication Steel,Kg,728,65.74,47858.72,Average,23,Delhi,35.57,25894.96,0.5411
+175,4,Steel,MS Angle & Channel Fabrication Steel,Kg,2095,61.13,128067.35,Damaged,41,Pune,13.82,28952.9,0.2261
+176,4,Steel,MS Angle & Channel Fabrication Steel,Kg,1422,62.19,88434.18,New,0,Hyderabad,55.84,79404.48,0.8979
+177,4,Steel,MS Angle & Channel Fabrication Steel,Kg,1988,65.29,129796.52,Good,4,Chennai,44.77,89002.76,0.6857
+178,4,Steel,MS Angle & Channel Fabrication Steel,Kg,2254,67.28,151649.12,Average,14,Bengaluru,36.47,82203.38,0.5421
+179,4,Steel,MS Angle & Channel Fabrication Steel,Kg,2061,69.03,142270.83,Damaged,41,Mumbai,18.53,38190.33,0.2684
+180,4,Steel,MS Angle & Channel Fabrication Steel,Kg,2057,69.62,143208.34,New,2,Delhi,58.34,120005.38,0.838
+181,5,Sand,Washed M-Sand (Plastering Grade),Tons,11,1092.8,12020.8,New,3,Chennai,893.1,9824.1,0.8173
+182,5,Sand,Washed M-Sand (Plastering Grade),Tons,18,1226.66,22079.88,Good,4,Bengaluru,923.84,16629.12,0.7531
+183,5,Sand,Washed M-Sand (Plastering Grade),Tons,10,1240.08,12400.8,Average,17,Mumbai,651.75,6517.5,0.5256
+184,5,Sand,Washed M-Sand (Plastering Grade),Tons,4,1191.28,4765.12,Damaged,6,Delhi,305.55,1222.2,0.2565
+185,5,Sand,Washed M-Sand (Plastering Grade),Tons,4,1122.24,4488.96,New,4,Pune,996.43,3985.72,0.8879
+186,5,Sand,Washed M-Sand (Plastering Grade),Tons,10,1194.4,11944.0,Good,7,Hyderabad,801.14,8011.4,0.6707
+187,5,Sand,Washed M-Sand (Plastering Grade),Tons,7,1201.37,8409.59,Average,18,Chennai,511.62,3581.34,0.4259
+188,5,Sand,Washed M-Sand (Plastering Grade),Tons,21,1233.37,25900.77,Damaged,38,Bengaluru,222.01,4662.21,0.18
+189,5,Sand,Washed M-Sand (Plastering Grade),Tons,26,1111.79,28906.54,New,2,Mumbai,944.52,24557.52,0.8495
+190,5,Sand,Washed M-Sand (Plastering Grade),Tons,25,1070.88,26772.0,Good,5,Delhi,776.56,19414.0,0.7252
+191,5,Sand,Washed M-Sand (Plastering Grade),Tons,23,1277.85,29390.55,Average,11,Pune,714.65,16436.95,0.5593
+192,5,Sand,Washed M-Sand (Plastering Grade),Tons,4,1073.04,4292.16,Damaged,13,Hyderabad,239.49,957.96,0.2232
+193,5,Sand,Washed M-Sand (Plastering Grade),Tons,9,1062.35,9561.15,New,4,Chennai,865.15,7786.35,0.8144
+194,5,Sand,Washed M-Sand (Plastering Grade),Tons,14,1257.34,17602.76,Good,11,Bengaluru,826.18,11566.52,0.6571
+195,5,Sand,Washed M-Sand (Plastering Grade),Tons,24,1214.17,29140.08,Average,8,Mumbai,761.84,18284.16,0.6275
+196,5,Sand,Natural River Sand (Screened),Tons,26,1678.03,43628.78,Good,12,Bengaluru,1188.09,30890.34,0.708
+197,5,Sand,Natural River Sand (Screened),Tons,12,2041.88,24502.56,Average,14,Mumbai,1001.06,12012.72,0.4903
+198,5,Sand,Natural River Sand (Screened),Tons,24,1977.22,47453.28,Damaged,13,Delhi,561.3,13471.2,0.2839
+199,5,Sand,Natural River Sand (Screened),Tons,8,1960.99,15687.92,New,4,Pune,1545.33,12362.64,0.788
+200,5,Sand,Natural River Sand (Screened),Tons,30,1788.46,53653.8,Good,8,Hyderabad,1083.14,32494.2,0.6056
+201,5,Sand,Natural River Sand (Screened),Tons,17,1936.05,32912.85,Average,18,Chennai,1080.66,18371.22,0.5582
+202,5,Sand,Natural River Sand (Screened),Tons,16,1774.73,28395.68,Damaged,26,Bengaluru,472.57,7561.12,0.2663
+203,5,Sand,Natural River Sand (Screened),Tons,10,1677.45,16774.5,New,2,Mumbai,1493.21,14932.1,0.8902
+204,5,Sand,Natural River Sand (Screened),Tons,10,2013.43,20134.3,Good,6,Delhi,1547.48,15474.8,0.7686
+205,5,Sand,Natural River Sand (Screened),Tons,6,1981.85,11891.1,Average,21,Pune,999.59,5997.54,0.5044
+206,5,Sand,Natural River Sand (Screened),Tons,13,1627.57,21158.41,Damaged,36,Hyderabad,353.32,4593.16,0.2171
+207,5,Sand,Natural River Sand (Screened),Tons,15,1918.22,28773.3,New,4,Chennai,1551.1,23266.5,0.8086
+208,5,Sand,Natural River Sand (Screened),Tons,27,1845.38,49825.26,Good,4,Bengaluru,1300.11,35102.97,0.7045
+209,5,Sand,Natural River Sand (Screened),Tons,17,2038.8,34659.6,Average,19,Mumbai,1127.39,19165.63,0.553
+210,5,Sand,Natural River Sand (Screened),Tons,25,1701.72,42543.0,Damaged,41,Delhi,306.31,7657.75,0.18
+211,5,Sand,Coarse Concreting M-Sand,Tons,33,969.1,31980.3,Average,28,Mumbai,452.96,14947.68,0.4674
+212,5,Sand,Coarse Concreting M-Sand,Tons,31,956.97,29666.07,Damaged,36,Delhi,246.8,7650.8,0.2579
+213,5,Sand,Coarse Concreting M-Sand,Tons,17,1067.2,18142.4,New,0,Pune,971.32,16512.44,0.9102
+214,5,Sand,Coarse Concreting M-Sand,Tons,30,985.07,29552.1,Good,12,Hyderabad,673.02,20190.6,0.6832
+215,5,Sand,Coarse Concreting M-Sand,Tons,16,1005.63,16090.08,Average,22,Chennai,462.15,7394.4,0.4596
+216,5,Sand,Coarse Concreting M-Sand,Tons,38,1122.35,42649.3,Damaged,17,Bengaluru,219.86,8354.68,0.1959
+217,5,Sand,Coarse Concreting M-Sand,Tons,32,1197.16,38309.12,New,3,Mumbai,1091.13,34916.16,0.9114
+218,5,Sand,Coarse Concreting M-Sand,Tons,42,964.83,40522.86,Good,13,Delhi,634.18,26635.56,0.6573
+219,5,Sand,Coarse Concreting M-Sand,Tons,12,1036.31,12435.72,Average,20,Pune,585.11,7021.32,0.5646
+220,5,Sand,Coarse Concreting M-Sand,Tons,8,1111.64,8893.12,Damaged,18,Hyderabad,411.85,3294.8,0.3705
+221,5,Sand,Coarse Concreting M-Sand,Tons,32,978.34,31306.88,New,1,Chennai,849.98,27199.36,0.8688
+222,5,Sand,Coarse Concreting M-Sand,Tons,16,1005.73,16091.68,Good,2,Bengaluru,738.1,11809.6,0.7339
+223,5,Sand,Coarse Concreting M-Sand,Tons,11,1167.81,12845.91,Average,27,Mumbai,506.29,5569.19,0.4335
+224,5,Sand,Coarse Concreting M-Sand,Tons,8,1185.41,9483.28,Damaged,18,Delhi,314.07,2512.56,0.2649
+225,5,Sand,Coarse Concreting M-Sand,Tons,27,1079.27,29140.29,New,1,Pune,978.29,26413.83,0.9064
+226,6,Gravel,20mm Crushed Stone Aggregate,Tons,26,1122.64,29188.64,New,4,Bengaluru,988.81,25709.06,0.8808
+227,6,Gravel,20mm Crushed Stone Aggregate,Tons,11,1143.1,12574.1,Good,8,Mumbai,865.86,9524.46,0.7575
+228,6,Gravel,20mm Crushed Stone Aggregate,Tons,20,1110.1,22202.0,Average,20,Delhi,557.16,11143.2,0.5019
+229,6,Gravel,20mm Crushed Stone Aggregate,Tons,13,1132.7,14725.1,Damaged,19,Pune,407.14,5292.82,0.3594
+230,6,Gravel,20mm Crushed Stone Aggregate,Tons,31,1080.3,33489.3,New,4,Hyderabad,934.1,28957.1,0.8647
+231,6,Gravel,20mm Crushed Stone Aggregate,Tons,45,1107.21,49824.45,Good,4,Chennai,772.18,34748.1,0.6974
+232,6,Gravel,20mm Crushed Stone Aggregate,Tons,25,1080.59,27014.75,Average,22,Bengaluru,589.8,14745.0,0.5458
+233,6,Gravel,20mm Crushed Stone Aggregate,Tons,25,1007.47,25186.75,Damaged,6,Mumbai,301.37,7534.25,0.2991
+234,6,Gravel,20mm Crushed Stone Aggregate,Tons,6,1045.12,6270.72,New,1,Delhi,954.96,5729.76,0.9137
+235,6,Gravel,20mm Crushed Stone Aggregate,Tons,41,1000.27,41011.07,Good,8,Pune,728.66,29875.06,0.7285
+236,6,Gravel,20mm Crushed Stone Aggregate,Tons,5,912.44,4562.2,Average,10,Hyderabad,472.34,2361.7,0.5177
+237,6,Gravel,20mm Crushed Stone Aggregate,Tons,20,1006.48,20129.6,Damaged,18,Chennai,339.35,6787.0,0.3372
+238,6,Gravel,20mm Crushed Stone Aggregate,Tons,16,1096.71,17547.36,New,1,Bengaluru,985.1,15761.6,0.8982
+239,6,Gravel,20mm Crushed Stone Aggregate,Tons,37,1064.36,39381.32,Good,11,Mumbai,805.22,29793.14,0.7565
+240,6,Gravel,20mm Crushed Stone Aggregate,Tons,6,1010.06,6060.36,Average,9,Delhi,478.26,2869.56,0.4735
+241,6,Gravel,12mm Blue Metal Stone Chips,Tons,30,1037.44,31123.2,Good,11,Mumbai,677.86,20335.8,0.6534
+242,6,Gravel,12mm Blue Metal Stone Chips,Tons,36,1183.36,42600.96,Average,23,Delhi,550.92,19833.12,0.4656
+243,6,Gravel,12mm Blue Metal Stone Chips,Tons,11,1142.0,12562.0,Damaged,6,Pune,333.46,3668.06,0.292
+244,6,Gravel,12mm Blue Metal Stone Chips,Tons,16,997.07,15953.12,New,3,Hyderabad,841.47,13463.52,0.8439
+245,6,Gravel,12mm Blue Metal Stone Chips,Tons,38,1147.63,43609.94,Good,14,Chennai,794.39,30186.82,0.6922
+246,6,Gravel,12mm Blue Metal Stone Chips,Tons,40,1115.55,44622.0,Average,8,Bengaluru,537.15,21486.0,0.4815
+247,6,Gravel,12mm Blue Metal Stone Chips,Tons,16,1139.69,18235.04,Damaged,15,Mumbai,448.68,7178.88,0.3937
+248,6,Gravel,12mm Blue Metal Stone Chips,Tons,36,1014.9,36536.4,New,4,Delhi,881.24,31724.64,0.8683
+249,6,Gravel,12mm Blue Metal Stone Chips,Tons,38,1099.78,41791.64,Good,3,Pune,805.57,30611.66,0.7325
+250,6,Gravel,12mm Blue Metal Stone Chips,Tons,26,1032.12,26835.12,Average,24,Hyderabad,429.02,11154.52,0.4157
+251,6,Gravel,12mm Blue Metal Stone Chips,Tons,34,1198.07,40734.38,Damaged,11,Chennai,373.39,12695.26,0.3117
+252,6,Gravel,12mm Blue Metal Stone Chips,Tons,29,1099.7,31891.3,New,0,Bengaluru,896.08,25986.32,0.8148
+253,6,Gravel,12mm Blue Metal Stone Chips,Tons,5,978.88,4894.4,Good,8,Mumbai,701.86,3509.3,0.717
+254,6,Gravel,12mm Blue Metal Stone Chips,Tons,35,976.88,34190.8,Average,25,Delhi,442.66,15493.1,0.4531
+255,6,Gravel,12mm Blue Metal Stone Chips,Tons,9,1194.77,10752.93,Damaged,14,Pune,384.02,3456.18,0.3214
+256,6,Gravel,40mm Foundation Ballast Stone,Tons,6,951.95,5711.7,Average,19,Delhi,455.31,2731.86,0.4783
+257,6,Gravel,40mm Foundation Ballast Stone,Tons,11,966.07,10626.77,Damaged,28,Pune,202.21,2224.31,0.2093
+258,6,Gravel,40mm Foundation Ballast Stone,Tons,41,853.35,34987.35,New,1,Hyderabad,741.02,30381.82,0.8684
+259,6,Gravel,40mm Foundation Ballast Stone,Tons,35,983.65,34427.75,Good,2,Chennai,654.51,22907.85,0.6654
+260,6,Gravel,40mm Foundation Ballast Stone,Tons,33,857.81,28307.73,Average,12,Bengaluru,502.21,16572.93,0.5855
+261,6,Gravel,40mm Foundation Ballast Stone,Tons,29,950.85,27574.65,Damaged,16,Mumbai,239.05,6932.45,0.2514
+262,6,Gravel,40mm Foundation Ballast Stone,Tons,31,893.85,27709.35,New,2,Delhi,791.77,24544.87,0.8858
+263,6,Gravel,40mm Foundation Ballast Stone,Tons,7,840.54,5883.78,Good,9,Pune,540.68,3784.76,0.6433
+264,6,Gravel,40mm Foundation Ballast Stone,Tons,54,944.22,50987.88,Average,21,Hyderabad,485.24,26202.96,0.5139
+265,6,Gravel,40mm Foundation Ballast Stone,Tons,19,941.9,17896.1,Damaged,6,Chennai,305.57,5805.83,0.3244
+266,6,Gravel,40mm Foundation Ballast Stone,Tons,12,927.5,11130.0,New,1,Bengaluru,769.81,9237.72,0.83
+267,6,Gravel,40mm Foundation Ballast Stone,Tons,27,1018.65,27503.55,Good,6,Mumbai,754.92,20382.84,0.7411
+268,6,Gravel,40mm Foundation Ballast Stone,Tons,15,1013.76,15206.4,Average,23,Delhi,510.28,7654.2,0.5034
+269,6,Gravel,40mm Foundation Ballast Stone,Tons,59,967.35,57073.65,Damaged,37,Pune,174.12,10273.08,0.18
+270,6,Gravel,40mm Foundation Ballast Stone,Tons,11,970.88,10679.68,New,1,Hyderabad,878.86,9667.46,0.9052
+271,7,Wood,Burma Teak Timber Plank,Pieces,51,1662.5,84787.5,New,2,Mumbai,1458.57,74387.07,0.8773
+272,7,Wood,Burma Teak Timber Plank,Pieces,45,1658.0,74610.0,Good,6,Delhi,1189.33,53519.85,0.7173
+273,7,Wood,Burma Teak Timber Plank,Pieces,78,1409.55,109944.9,Average,23,Pune,708.81,55287.18,0.5029
+274,7,Wood,Burma Teak Timber Plank,Pieces,41,1609.83,66003.03,Damaged,28,Hyderabad,602.61,24707.01,0.3743
+275,7,Wood,Burma Teak Timber Plank,Pieces,37,1274.2,47145.4,New,0,Chennai,1119.76,41431.12,0.8788
+276,7,Wood,Burma Teak Timber Plank,Pieces,56,1389.24,77797.44,Good,6,Bengaluru,1076.55,60286.8,0.7749
+277,7,Wood,Burma Teak Timber Plank,Pieces,14,1450.45,20306.3,Average,8,Mumbai,841.83,11785.62,0.5804
+278,7,Wood,Burma Teak Timber Plank,Pieces,61,1344.66,82024.26,Damaged,28,Delhi,417.91,25492.51,0.3108
+279,7,Wood,Burma Teak Timber Plank,Pieces,74,1572.04,116330.96,New,0,Pune,1358.73,100546.02,0.8643
+280,7,Wood,Burma Teak Timber Plank,Pieces,42,1380.33,57973.86,Good,7,Hyderabad,980.45,41178.9,0.7103
+281,7,Wood,Burma Teak Timber Plank,Pieces,12,1555.37,18664.44,Average,12,Chennai,931.92,11183.04,0.5992
+282,7,Wood,Burma Teak Timber Plank,Pieces,18,1629.21,29325.78,Damaged,28,Bengaluru,373.31,6719.58,0.2291
+283,7,Wood,Burma Teak Timber Plank,Pieces,55,1548.47,85165.85,New,0,Mumbai,1455.56,80055.8,0.94
+284,7,Wood,Burma Teak Timber Plank,Pieces,53,1373.7,72806.1,Good,2,Delhi,989.49,52442.97,0.7203
+285,7,Wood,Burma Teak Timber Plank,Pieces,37,1458.68,53971.16,Average,21,Pune,840.89,31112.93,0.5765
+286,7,Wood,Marine BWR Plywood Sheet (18mm),Pieces,22,2426.66,53386.52,Good,3,Delhi,1782.22,39208.84,0.7344
+287,7,Wood,Marine BWR Plywood Sheet (18mm),Pieces,27,2007.67,54207.09,Average,28,Pune,870.99,23516.73,0.4338
+288,7,Wood,Marine BWR Plywood Sheet (18mm),Pieces,41,1975.3,80987.3,Damaged,16,Hyderabad,660.45,27078.45,0.3344
+289,7,Wood,Marine BWR Plywood Sheet (18mm),Pieces,9,1921.92,17297.28,New,0,Chennai,1526.33,13736.97,0.7942
+290,7,Wood,Marine BWR Plywood Sheet (18mm),Pieces,6,2012.51,12075.06,Good,6,Bengaluru,1310.07,7860.42,0.651
+291,7,Wood,Marine BWR Plywood Sheet (18mm),Pieces,25,1905.35,47633.75,Average,9,Mumbai,1197.22,29930.5,0.6283
+292,7,Wood,Marine BWR Plywood Sheet (18mm),Pieces,39,2446.37,95408.43,Damaged,41,Delhi,573.62,22371.18,0.2345
+293,7,Wood,Marine BWR Plywood Sheet (18mm),Pieces,27,1980.21,53465.67,New,0,Pune,1725.9,46599.3,0.8716
+294,7,Wood,Marine BWR Plywood Sheet (18mm),Pieces,14,1883.09,26363.26,Good,5,Hyderabad,1411.34,19758.76,0.7495
+295,7,Wood,Marine BWR Plywood Sheet (18mm),Pieces,57,2202.04,125516.28,Average,19,Chennai,946.03,53923.71,0.4296
+296,7,Wood,Marine BWR Plywood Sheet (18mm),Pieces,34,2333.05,79323.7,Damaged,23,Bengaluru,798.59,27152.06,0.3423
+297,7,Wood,Marine BWR Plywood Sheet (18mm),Pieces,20,2111.98,42239.6,New,4,Mumbai,1899.81,37996.2,0.8995
+298,7,Wood,Marine BWR Plywood Sheet (18mm),Pieces,55,2345.14,128982.7,Good,10,Delhi,1498.76,82431.8,0.6391
+299,7,Wood,Marine BWR Plywood Sheet (18mm),Pieces,21,2058.59,43230.39,Average,9,Pune,1078.14,22640.94,0.5237
+300,7,Wood,Marine BWR Plywood Sheet (18mm),Pieces,17,2422.28,41178.76,Damaged,39,Hyderabad,683.55,11620.35,0.2822
+301,7,Wood,Pine Shuttering Timber Batten,Pieces,88,415.58,36571.04,Average,17,Pune,174.39,15346.32,0.4196
+302,7,Wood,Pine Shuttering Timber Batten,Pieces,95,510.13,48462.35,Damaged,33,Hyderabad,128.8,12236.0,0.2525
+303,7,Wood,Pine Shuttering Timber Batten,Pieces,110,420.06,46206.6,New,4,Chennai,317.77,34954.7,0.7565
+304,7,Wood,Pine Shuttering Timber Batten,Pieces,127,518.02,65788.54,Good,2,Bengaluru,330.95,42030.65,0.6389
+305,7,Wood,Pine Shuttering Timber Batten,Pieces,82,388.28,31838.96,Average,18,Mumbai,234.2,19204.4,0.6032
+306,7,Wood,Pine Shuttering Timber Batten,Pieces,87,422.55,36761.85,Damaged,30,Delhi,116.75,10157.25,0.2763
+307,7,Wood,Pine Shuttering Timber Batten,Pieces,101,515.63,52078.63,New,1,Pune,419.09,42328.09,0.8128
+308,7,Wood,Pine Shuttering Timber Batten,Pieces,126,403.02,50780.52,Good,13,Hyderabad,265.4,33440.4,0.6585
+309,7,Wood,Pine Shuttering Timber Batten,Pieces,134,407.16,54559.44,Average,20,Chennai,173.92,23305.28,0.4272
+310,7,Wood,Pine Shuttering Timber Batten,Pieces,109,469.27,51150.43,Damaged,8,Bengaluru,176.35,19222.15,0.3758
+311,7,Wood,Pine Shuttering Timber Batten,Pieces,36,389.11,14007.96,New,0,Mumbai,365.76,13167.36,0.94
+312,7,Wood,Pine Shuttering Timber Batten,Pieces,137,383.5,52539.5,Good,12,Delhi,243.14,33310.18,0.634
+313,7,Wood,Pine Shuttering Timber Batten,Pieces,118,444.28,52425.04,Average,20,Pune,221.77,26168.86,0.4992
+314,7,Wood,Pine Shuttering Timber Batten,Pieces,56,499.93,27996.08,Damaged,39,Hyderabad,125.91,7050.96,0.2519
+315,7,Wood,Pine Shuttering Timber Batten,Pieces,114,529.52,60365.28,New,2,Chennai,404.18,46076.52,0.7633
+316,8,Pipes,"CPVC Plumbing Pipe (1.5-inch, 3m)",Pieces,31,340.78,10564.18,New,1,Delhi,290.98,9020.38,0.8539
+317,8,Pipes,"CPVC Plumbing Pipe (1.5-inch, 3m)",Pieces,106,363.56,38537.36,Good,2,Pune,270.97,28722.82,0.7453
+318,8,Pipes,"CPVC Plumbing Pipe (1.5-inch, 3m)",Pieces,10,394.36,3943.6,Average,12,Hyderabad,181.79,1817.9,0.461
+319,8,Pipes,"CPVC Plumbing Pipe (1.5-inch, 3m)",Pieces,109,367.36,40042.24,Damaged,33,Chennai,97.57,10635.13,0.2656
+320,8,Pipes,"CPVC Plumbing Pipe (1.5-inch, 3m)",Pieces,14,354.26,4959.64,New,0,Bengaluru,320.23,4483.22,0.9039
+321,8,Pipes,"CPVC Plumbing Pipe (1.5-inch, 3m)",Pieces,109,342.93,37379.37,Good,4,Mumbai,226.65,24704.85,0.6609
+322,8,Pipes,"CPVC Plumbing Pipe (1.5-inch, 3m)",Pieces,112,346.69,38829.28,Average,15,Delhi,178.17,19955.04,0.5139
+323,8,Pipes,"CPVC Plumbing Pipe (1.5-inch, 3m)",Pieces,55,347.94,19136.7,Damaged,28,Pune,83.02,4566.1,0.2386
+324,8,Pipes,"CPVC Plumbing Pipe (1.5-inch, 3m)",Pieces,52,377.05,19606.6,New,3,Hyderabad,320.34,16657.68,0.8496
+325,8,Pipes,"CPVC Plumbing Pipe (1.5-inch, 3m)",Pieces,91,341.95,31117.45,Good,10,Chennai,235.74,21452.34,0.6894
+326,8,Pipes,"CPVC Plumbing Pipe (1.5-inch, 3m)",Pieces,11,312.02,3432.22,Average,24,Bengaluru,175.15,1926.65,0.5613
+327,8,Pipes,"CPVC Plumbing Pipe (1.5-inch, 3m)",Pieces,58,386.89,22439.62,Damaged,15,Mumbai,128.04,7426.32,0.3309
+328,8,Pipes,"CPVC Plumbing Pipe (1.5-inch, 3m)",Pieces,35,339.84,11894.4,New,0,Delhi,300.62,10521.7,0.8846
+329,8,Pipes,"CPVC Plumbing Pipe (1.5-inch, 3m)",Pieces,118,364.24,42980.32,Good,11,Pune,252.72,29820.96,0.6938
+330,8,Pipes,"CPVC Plumbing Pipe (1.5-inch, 3m)",Pieces,94,334.54,31446.76,Average,28,Hyderabad,138.85,13051.9,0.415
+331,8,Pipes,UPVC SWR Drainage Pipe (110mm),Pieces,9,631.56,5684.04,Good,11,Pune,404.16,3637.44,0.6399
+332,8,Pipes,UPVC SWR Drainage Pipe (110mm),Pieces,61,575.26,35090.86,Average,8,Hyderabad,299.33,18259.13,0.5203
+333,8,Pipes,UPVC SWR Drainage Pipe (110mm),Pieces,22,579.65,12752.3,Damaged,13,Chennai,219.23,4823.06,0.3782
+334,8,Pipes,UPVC SWR Drainage Pipe (110mm),Pieces,65,632.19,41092.35,New,3,Bengaluru,583.53,37929.45,0.923
+335,8,Pipes,UPVC SWR Drainage Pipe (110mm),Pieces,93,606.71,56424.03,Good,12,Mumbai,460.41,42818.13,0.7589
+336,8,Pipes,UPVC SWR Drainage Pipe (110mm),Pieces,34,514.68,17499.12,Average,24,Delhi,233.6,7942.4,0.4539
+337,8,Pipes,UPVC SWR Drainage Pipe (110mm),Pieces,52,626.92,32599.84,Damaged,8,Pune,183.59,9546.68,0.2928
+338,8,Pipes,UPVC SWR Drainage Pipe (110mm),Pieces,19,572.59,10879.21,New,2,Hyderabad,471.19,8952.61,0.8229
+339,8,Pipes,UPVC SWR Drainage Pipe (110mm),Pieces,29,492.76,14290.04,Good,13,Chennai,319.54,9266.66,0.6485
+340,8,Pipes,UPVC SWR Drainage Pipe (110mm),Pieces,27,521.61,14083.47,Average,15,Bengaluru,305.72,8254.44,0.5861
+341,8,Pipes,UPVC SWR Drainage Pipe (110mm),Pieces,53,574.11,30427.83,Damaged,18,Mumbai,164.72,8730.16,0.2869
+342,8,Pipes,UPVC SWR Drainage Pipe (110mm),Pieces,98,525.05,51454.9,New,1,Delhi,441.89,43305.22,0.8416
+343,8,Pipes,UPVC SWR Drainage Pipe (110mm),Pieces,45,623.6,28062.0,Good,13,Pune,401.61,18072.45,0.644
+344,8,Pipes,UPVC SWR Drainage Pipe (110mm),Pieces,37,609.14,22538.18,Average,24,Hyderabad,282.95,10469.15,0.4645
+345,8,Pipes,UPVC SWR Drainage Pipe (110mm),Pieces,48,506.37,24305.76,Damaged,15,Chennai,167.15,8023.2,0.3301
+346,8,Pipes,GI Heavy Duty Water Pipe (3m),Pieces,47,1018.7,47878.9,Average,13,Hyderabad,454.57,21364.79,0.4462
+347,8,Pipes,GI Heavy Duty Water Pipe (3m),Pieces,21,1007.29,21153.09,Damaged,7,Chennai,411.43,8640.03,0.4085
+348,8,Pipes,GI Heavy Duty Water Pipe (3m),Pieces,44,1035.1,45544.4,New,2,Bengaluru,932.07,41011.08,0.9005
+349,8,Pipes,GI Heavy Duty Water Pipe (3m),Pieces,59,961.65,56737.35,Good,14,Mumbai,654.47,38613.73,0.6806
+350,8,Pipes,GI Heavy Duty Water Pipe (3m),Pieces,44,840.44,36979.36,Average,19,Delhi,386.2,16992.8,0.4595
+351,8,Pipes,GI Heavy Duty Water Pipe (3m),Pieces,54,922.77,49829.58,Damaged,16,Pune,266.13,14371.02,0.2884
+352,8,Pipes,GI Heavy Duty Water Pipe (3m),Pieces,67,1061.18,71099.06,New,2,Hyderabad,824.51,55242.17,0.777
+353,8,Pipes,GI Heavy Duty Water Pipe (3m),Pieces,70,999.84,69988.8,Good,3,Chennai,676.16,47331.2,0.6763
+354,8,Pipes,GI Heavy Duty Water Pipe (3m),Pieces,34,958.69,32595.46,Average,19,Bengaluru,553.68,18825.12,0.5775
+355,8,Pipes,GI Heavy Duty Water Pipe (3m),Pieces,17,900.69,15311.73,Damaged,38,Mumbai,162.12,2756.04,0.18
+356,8,Pipes,GI Heavy Duty Water Pipe (3m),Pieces,24,987.37,23696.88,New,4,Delhi,821.87,19724.88,0.8324
+357,8,Pipes,GI Heavy Duty Water Pipe (3m),Pieces,18,1073.67,19326.06,Good,3,Pune,749.39,13489.02,0.698
+358,8,Pipes,GI Heavy Duty Water Pipe (3m),Pieces,25,920.88,23022.0,Average,17,Hyderabad,504.59,12614.75,0.5479
+359,8,Pipes,GI Heavy Duty Water Pipe (3m),Pieces,56,998.91,55938.96,Damaged,9,Chennai,265.32,14857.92,0.2656
+360,8,Pipes,GI Heavy Duty Water Pipe (3m),Pieces,53,1067.74,56590.22,New,0,Bengaluru,920.35,48778.55,0.862
+361,9,Doors,Solid Veneer Flush Main Door,Units,15,5150.76,77261.4,New,1,Pune,4522.81,67842.15,0.8781
+362,9,Doors,Solid Veneer Flush Main Door,Units,18,4276.42,76975.56,Good,6,Hyderabad,3015.95,54287.1,0.7053
+363,9,Doors,Solid Veneer Flush Main Door,Units,18,4468.95,80441.1,Average,13,Chennai,2339.93,42118.74,0.5236
+364,9,Doors,Solid Veneer Flush Main Door,Units,5,4782.18,23910.9,Damaged,19,Bengaluru,1304.31,6521.55,0.2727
+365,9,Doors,Solid Veneer Flush Main Door,Units,8,4901.55,39212.4,New,4,Mumbai,4591.48,36731.84,0.9367
+366,9,Doors,Solid Veneer Flush Main Door,Units,5,4773.97,23869.85,Good,14,Delhi,3422.12,17110.6,0.7168
+367,9,Doors,Solid Veneer Flush Main Door,Units,20,4651.64,93032.8,Average,25,Pune,2277.33,45546.6,0.4896
+368,9,Doors,Solid Veneer Flush Main Door,Units,9,4359.66,39236.94,Damaged,15,Hyderabad,1217.02,10953.18,0.2792
+369,9,Doors,Solid Veneer Flush Main Door,Units,15,5449.53,81742.95,New,3,Chennai,4405.32,66079.8,0.8084
+370,9,Doors,Solid Veneer Flush Main Door,Units,3,4203.31,12609.93,Good,9,Bengaluru,3230.45,9691.35,0.7685
+371,9,Doors,Solid Veneer Flush Main Door,Units,20,5237.09,104741.8,Average,14,Mumbai,2372.05,47441.0,0.4529
+372,9,Doors,Solid Veneer Flush Main Door,Units,2,5290.94,10581.88,Damaged,37,Delhi,1445.91,2891.82,0.2733
+373,9,Doors,Solid Veneer Flush Main Door,Units,20,4680.73,93614.6,New,4,Pune,3798.91,75978.2,0.8116
+374,9,Doors,Solid Veneer Flush Main Door,Units,20,4702.0,94040.0,Good,14,Hyderabad,3101.52,62030.4,0.6596
+375,9,Doors,Solid Veneer Flush Main Door,Units,12,4966.91,59602.92,Average,17,Chennai,2225.7,26708.4,0.4481
+376,9,Doors,Seasoned Teak Panel Door,Units,3,12602.65,37807.95,Good,5,Hyderabad,9024.2,27072.6,0.7161
+377,9,Doors,Seasoned Teak Panel Door,Units,11,9209.04,101299.44,Average,10,Chennai,4068.48,44753.28,0.4418
+378,9,Doors,Seasoned Teak Panel Door,Units,1,12874.22,12874.22,Damaged,32,Bengaluru,2631.87,2631.87,0.2044
+379,9,Doors,Seasoned Teak Panel Door,Units,8,10188.91,81511.28,New,2,Mumbai,8835.73,70685.84,0.8672
+380,9,Doors,Seasoned Teak Panel Door,Units,9,11447.87,103030.83,Good,13,Delhi,7979.82,71818.38,0.6971
+381,9,Doors,Seasoned Teak Panel Door,Units,7,9694.37,67860.59,Average,28,Pune,3948.54,27639.78,0.4073
+382,9,Doors,Seasoned Teak Panel Door,Units,8,12825.15,102601.2,Damaged,10,Hyderabad,4965.11,39720.88,0.3871
+383,9,Doors,Seasoned Teak Panel Door,Units,8,13182.97,105463.76,New,4,Chennai,10657.35,85258.8,0.8084
+384,9,Doors,Seasoned Teak Panel Door,Units,10,12792.31,127923.1,Good,8,Bengaluru,9059.25,90592.5,0.7082
+385,9,Doors,Seasoned Teak Panel Door,Units,3,10286.85,30860.55,Average,26,Mumbai,4734.43,14203.29,0.4602
+386,9,Doors,Seasoned Teak Panel Door,Units,8,10910.66,87285.28,Damaged,8,Delhi,4377.98,35023.84,0.4013
+387,9,Doors,Seasoned Teak Panel Door,Units,9,13536.14,121825.26,New,1,Pune,10741.01,96669.09,0.7935
+388,9,Doors,Seasoned Teak Panel Door,Units,6,10989.07,65934.42,Good,12,Hyderabad,6667.7,40006.2,0.6068
+389,9,Doors,Seasoned Teak Panel Door,Units,4,10478.08,41912.32,Average,9,Chennai,5462.1,21848.4,0.5213
+390,9,Doors,Seasoned Teak Panel Door,Units,2,9502.52,19005.04,Damaged,32,Bengaluru,3145.74,6291.48,0.331
+391,9,Doors,Powder-Coated Steel Safety Door,Units,14,7988.01,111832.14,Average,17,Chennai,3173.97,44435.58,0.3973
+392,9,Doors,Powder-Coated Steel Safety Door,Units,5,7831.9,39159.5,Damaged,38,Bengaluru,1619.53,8097.65,0.2068
+393,9,Doors,Powder-Coated Steel Safety Door,Units,10,5988.48,59884.8,New,3,Mumbai,5364.71,53647.1,0.8958
+394,9,Doors,Powder-Coated Steel Safety Door,Units,6,6276.73,37660.38,Good,13,Delhi,4363.94,26183.64,0.6953
+395,9,Doors,Powder-Coated Steel Safety Door,Units,15,8134.97,122024.55,Average,22,Pune,3586.15,53792.25,0.4408
+396,9,Doors,Powder-Coated Steel Safety Door,Units,11,6680.44,73484.84,Damaged,39,Hyderabad,1202.48,13227.28,0.18
+397,9,Doors,Powder-Coated Steel Safety Door,Units,9,7852.32,70670.88,New,4,Chennai,6968.46,62716.14,0.8874
+398,9,Doors,Powder-Coated Steel Safety Door,Units,3,8052.35,24157.05,Good,7,Bengaluru,5642.31,16926.93,0.7007
+399,9,Doors,Powder-Coated Steel Safety Door,Units,4,6877.74,27510.96,Average,11,Mumbai,3253.02,13012.08,0.473
+400,9,Doors,Powder-Coated Steel Safety Door,Units,13,6823.2,88701.6,Damaged,10,Delhi,1491.29,19386.77,0.2186
+401,9,Doors,Powder-Coated Steel Safety Door,Units,11,7007.57,77083.27,New,0,Pune,5987.65,65864.15,0.8545
+402,9,Doors,Powder-Coated Steel Safety Door,Units,5,7744.1,38720.5,Good,7,Hyderabad,5235.91,26179.55,0.6761
+403,9,Doors,Powder-Coated Steel Safety Door,Units,2,7539.74,15079.48,Average,26,Chennai,3284.85,6569.7,0.4357
+404,9,Doors,Powder-Coated Steel Safety Door,Units,5,6246.76,31233.8,Damaged,20,Bengaluru,1458.81,7294.05,0.2335
+405,9,Doors,Powder-Coated Steel Safety Door,Units,6,5996.89,35981.34,New,3,Mumbai,5637.08,33822.48,0.94
+406,10,Windows,UPVC Double-Glazed Sliding Window,Units,19,7094.15,134788.85,New,2,Hyderabad,5509.35,104677.65,0.7766
+407,10,Windows,UPVC Double-Glazed Sliding Window,Units,6,6223.81,37342.86,Good,7,Chennai,3935.72,23614.32,0.6324
+408,10,Windows,UPVC Double-Glazed Sliding Window,Units,4,5851.22,23404.88,Average,17,Bengaluru,3361.31,13445.24,0.5745
+409,10,Windows,UPVC Double-Glazed Sliding Window,Units,17,6536.96,111128.32,Damaged,25,Mumbai,1250.28,21254.76,0.1913
+410,10,Windows,UPVC Double-Glazed Sliding Window,Units,13,6448.51,83830.63,New,3,Delhi,5865.76,76254.88,0.9096
+411,10,Windows,UPVC Double-Glazed Sliding Window,Units,14,6448.58,90280.12,Good,7,Pune,4790.66,67069.24,0.7429
+412,10,Windows,UPVC Double-Glazed Sliding Window,Units,7,7292.03,51044.21,Average,22,Hyderabad,3817.4,26721.8,0.5235
+413,10,Windows,UPVC Double-Glazed Sliding Window,Units,21,6938.99,145718.79,Damaged,13,Chennai,1901.1,39923.1,0.274
+414,10,Windows,UPVC Double-Glazed Sliding Window,Units,14,6561.05,91854.7,New,2,Bengaluru,5985.1,83791.4,0.9122
+415,10,Windows,UPVC Double-Glazed Sliding Window,Units,11,5787.56,63663.16,Good,13,Mumbai,4462.76,49090.36,0.7711
+416,10,Windows,UPVC Double-Glazed Sliding Window,Units,10,7207.64,72076.4,Average,24,Delhi,3936.42,39364.2,0.5461
+417,10,Windows,UPVC Double-Glazed Sliding Window,Units,18,7026.08,126469.44,Damaged,27,Pune,1264.69,22764.42,0.18
+418,10,Windows,UPVC Double-Glazed Sliding Window,Units,18,6806.5,122517.0,New,2,Hyderabad,5161.24,92902.32,0.7583
+419,10,Windows,UPVC Double-Glazed Sliding Window,Units,3,5556.64,16669.92,Good,8,Chennai,3562.94,10688.82,0.6412
+420,10,Windows,UPVC Double-Glazed Sliding Window,Units,12,7566.88,90802.56,Average,19,Bengaluru,3664.86,43978.32,0.4843
+421,10,Windows,Aluminum 3-Track Glass Window,Units,18,4680.15,84242.7,Good,9,Chennai,3254.75,58585.5,0.6954
+422,10,Windows,Aluminum 3-Track Glass Window,Units,27,4733.75,127811.25,Average,18,Bengaluru,2145.24,57921.48,0.4532
+423,10,Windows,Aluminum 3-Track Glass Window,Units,14,4570.99,63993.86,Damaged,23,Mumbai,1493.74,20912.36,0.3268
+424,10,Windows,Aluminum 3-Track Glass Window,Units,21,4754.18,99837.78,New,1,Delhi,3783.25,79448.25,0.7958
+425,10,Windows,Aluminum 3-Track Glass Window,Units,26,4348.31,113056.06,Good,11,Pune,2961.57,77000.82,0.6811
+426,10,Windows,Aluminum 3-Track Glass Window,Units,30,4558.09,136742.7,Average,14,Hyderabad,2398.61,71958.3,0.5262
+427,10,Windows,Aluminum 3-Track Glass Window,Units,12,4112.55,49350.6,Damaged,40,Chennai,740.26,8883.12,0.18
+428,10,Windows,Aluminum 3-Track Glass Window,Units,18,4912.44,88423.92,New,2,Bengaluru,4262.17,76719.06,0.8676
+429,10,Windows,Aluminum 3-Track Glass Window,Units,15,3914.28,58714.2,Good,4,Mumbai,3202.19,48032.85,0.8181
+430,10,Windows,Aluminum 3-Track Glass Window,Units,7,4634.73,32443.11,Average,8,Delhi,2596.4,18174.8,0.5602
+431,10,Windows,Aluminum 3-Track Glass Window,Units,4,3828.92,15315.68,Damaged,11,Pune,876.61,3506.44,0.2289
+432,10,Windows,Aluminum 3-Track Glass Window,Units,27,4078.6,110122.2,New,2,Hyderabad,3319.24,89619.48,0.8138
+433,10,Windows,Aluminum 3-Track Glass Window,Units,6,4401.12,26406.72,Good,5,Chennai,2749.82,16498.92,0.6248
+434,10,Windows,Aluminum 3-Track Glass Window,Units,13,4874.03,63362.39,Average,25,Bengaluru,2403.76,31248.88,0.4932
+435,10,Windows,Aluminum 3-Track Glass Window,Units,23,3705.61,85229.03,Damaged,35,Mumbai,1007.41,23170.43,0.2719
+436,10,Windows,Wooden Casement Window with Grill,Units,18,4959.51,89271.18,Average,10,Bengaluru,2373.59,42724.62,0.4786
+437,10,Windows,Wooden Casement Window with Grill,Units,14,5818.76,81462.64,Damaged,37,Mumbai,1491.01,20874.14,0.2562
+438,10,Windows,Wooden Casement Window with Grill,Units,1,5288.27,5288.27,New,4,Delhi,4760.54,4760.54,0.9002
+439,10,Windows,Wooden Casement Window with Grill,Units,1,5818.91,5818.91,Good,10,Pune,3712.92,3712.92,0.6381
+440,10,Windows,Wooden Casement Window with Grill,Units,7,5598.56,39189.92,Average,10,Hyderabad,3050.1,21350.7,0.5448
+441,10,Windows,Wooden Casement Window with Grill,Units,6,6108.65,36651.9,Damaged,9,Chennai,1658.22,9949.32,0.2715
+442,10,Windows,Wooden Casement Window with Grill,Units,9,4861.33,43751.97,New,4,Bengaluru,4156.37,37407.33,0.855
+443,10,Windows,Wooden Casement Window with Grill,Units,12,5291.27,63495.24,Good,10,Mumbai,4058.18,48698.16,0.767
+444,10,Windows,Wooden Casement Window with Grill,Units,7,5180.67,36264.69,Average,22,Delhi,2841.67,19891.69,0.5485
+445,10,Windows,Wooden Casement Window with Grill,Units,3,5566.13,16698.39,Damaged,39,Pune,1497.22,4491.66,0.269
+446,10,Windows,Wooden Casement Window with Grill,Units,16,5042.27,80676.32,New,4,Hyderabad,4330.67,69290.72,0.8589
+447,10,Windows,Wooden Casement Window with Grill,Units,13,6494.38,84426.94,Good,11,Chennai,4180.95,54352.35,0.6438
+448,10,Windows,Wooden Casement Window with Grill,Units,15,5671.49,85072.35,Average,27,Bengaluru,2239.84,33597.6,0.3949
+449,10,Windows,Wooden Casement Window with Grill,Units,12,5809.59,69715.08,Damaged,41,Mumbai,1045.73,12548.76,0.18
+450,10,Windows,Wooden Casement Window with Grill,Units,11,6345.05,69795.55,New,3,Delhi,5525.71,60782.81,0.8709
+451,11,Electrical Materials,2.5 sq.mm Copper Armoured Cable Coil,Units,15,3146.2,47193.0,New,1,Chennai,2703.45,40551.75,0.8593
+452,11,Electrical Materials,2.5 sq.mm Copper Armoured Cable Coil,Units,13,3037.6,39488.8,Good,5,Bengaluru,2372.29,30839.77,0.781
+453,11,Electrical Materials,2.5 sq.mm Copper Armoured Cable Coil,Units,20,2873.97,57479.4,Average,28,Mumbai,1157.77,23155.4,0.4028
+454,11,Electrical Materials,2.5 sq.mm Copper Armoured Cable Coil,Units,17,3075.89,52290.13,Damaged,11,Delhi,997.24,16953.08,0.3242
+455,11,Electrical Materials,2.5 sq.mm Copper Armoured Cable Coil,Units,22,2902.16,63847.52,New,1,Pune,2221.54,48873.88,0.7655
+456,11,Electrical Materials,2.5 sq.mm Copper Armoured Cable Coil,Units,20,3496.22,69924.4,Good,2,Hyderabad,2244.0,44880.0,0.6418
+457,11,Electrical Materials,2.5 sq.mm Copper Armoured Cable Coil,Units,23,3355.67,77180.41,Average,16,Chennai,1699.87,39097.01,0.5066
+458,11,Electrical Materials,2.5 sq.mm Copper Armoured Cable Coil,Units,16,3144.45,50311.2,Damaged,6,Bengaluru,1360.72,21771.52,0.4327
+459,11,Electrical Materials,2.5 sq.mm Copper Armoured Cable Coil,Units,13,3467.39,45076.07,New,4,Mumbai,3059.34,39771.42,0.8823
+460,11,Electrical Materials,2.5 sq.mm Copper Armoured Cable Coil,Units,14,3561.0,49854.0,Good,6,Delhi,2652.14,37129.96,0.7448
+461,11,Electrical Materials,2.5 sq.mm Copper Armoured Cable Coil,Units,21,3283.97,68963.37,Average,14,Pune,1518.06,31879.26,0.4623
+462,11,Electrical Materials,2.5 sq.mm Copper Armoured Cable Coil,Units,16,3331.43,53302.88,Damaged,41,Hyderabad,599.66,9594.56,0.18
+463,11,Electrical Materials,2.5 sq.mm Copper Armoured Cable Coil,Units,23,2959.28,68063.44,New,4,Chennai,2524.54,58064.42,0.8531
+464,11,Electrical Materials,2.5 sq.mm Copper Armoured Cable Coil,Units,22,2893.5,63657.0,Good,2,Bengaluru,2124.37,46736.14,0.7342
+465,11,Electrical Materials,2.5 sq.mm Copper Armoured Cable Coil,Units,3,3301.48,9904.44,Average,28,Mumbai,1814.47,5443.41,0.5496
+466,11,Electrical Materials,8-Way Metal Distribution Board,Units,17,2230.16,37912.72,Good,14,Bengaluru,1528.38,25982.46,0.6853
+467,11,Electrical Materials,8-Way Metal Distribution Board,Units,8,1987.1,15896.8,Average,14,Mumbai,1195.9,9567.2,0.6018
+468,11,Electrical Materials,8-Way Metal Distribution Board,Units,7,2184.26,15289.82,Damaged,16,Delhi,499.48,3496.36,0.2287
+469,11,Electrical Materials,8-Way Metal Distribution Board,Units,10,1972.83,19728.3,New,3,Pune,1645.89,16458.9,0.8343
+470,11,Electrical Materials,8-Way Metal Distribution Board,Units,1,1658.97,1658.97,Good,7,Hyderabad,1227.37,1227.37,0.7398
+471,11,Electrical Materials,8-Way Metal Distribution Board,Units,2,2237.17,4474.34,Average,19,Chennai,907.57,1815.14,0.4057
+472,11,Electrical Materials,8-Way Metal Distribution Board,Units,18,2030.04,36540.72,Damaged,35,Bengaluru,365.41,6577.38,0.18
+473,11,Electrical Materials,8-Way Metal Distribution Board,Units,8,2222.5,17780.0,New,1,Mumbai,2040.44,16323.52,0.9181
+474,11,Electrical Materials,8-Way Metal Distribution Board,Units,1,1759.5,1759.5,Good,2,Delhi,1380.17,1380.17,0.7844
+475,11,Electrical Materials,8-Way Metal Distribution Board,Units,12,2322.69,27872.28,Average,11,Pune,1228.97,14747.64,0.5291
+476,11,Electrical Materials,8-Way Metal Distribution Board,Units,18,1669.28,30047.04,Damaged,34,Hyderabad,462.81,8330.58,0.2773
+477,11,Electrical Materials,8-Way Metal Distribution Board,Units,19,1998.34,37968.46,New,2,Chennai,1538.07,29223.33,0.7697
+478,11,Electrical Materials,8-Way Metal Distribution Board,Units,13,1627.55,21158.15,Good,6,Bengaluru,1202.07,15626.91,0.7386
+479,11,Electrical Materials,8-Way Metal Distribution Board,Units,5,2123.51,10617.55,Average,26,Mumbai,952.5,4762.5,0.4485
+480,11,Electrical Materials,8-Way Metal Distribution Board,Units,18,1717.24,30910.32,Damaged,31,Delhi,309.1,5563.8,0.18
+481,11,Electrical Materials,PVC Heavy Conduit Bundle (25mm),Units,20,781.47,15629.4,Average,21,Mumbai,348.93,6978.6,0.4465
+482,11,Electrical Materials,PVC Heavy Conduit Bundle (25mm),Units,16,777.87,12445.92,Damaged,39,Delhi,158.22,2531.52,0.2034
+483,11,Electrical Materials,PVC Heavy Conduit Bundle (25mm),Units,46,675.88,31090.48,New,1,Pune,576.1,26500.6,0.8524
+484,11,Electrical Materials,PVC Heavy Conduit Bundle (25mm),Units,45,909.2,40914.0,Good,8,Hyderabad,585.21,26334.45,0.6437
+485,11,Electrical Materials,PVC Heavy Conduit Bundle (25mm),Units,24,733.76,17610.24,Average,8,Chennai,386.24,9269.76,0.5264
+486,11,Electrical Materials,PVC Heavy Conduit Bundle (25mm),Units,16,786.05,12576.8,Damaged,10,Bengaluru,211.79,3388.64,0.2694
+487,11,Electrical Materials,PVC Heavy Conduit Bundle (25mm),Units,12,690.65,8287.8,New,0,Mumbai,649.21,7790.52,0.94
+488,11,Electrical Materials,PVC Heavy Conduit Bundle (25mm),Units,39,722.91,28193.49,Good,7,Delhi,542.91,21173.49,0.751
+489,11,Electrical Materials,PVC Heavy Conduit Bundle (25mm),Units,36,776.23,27944.28,Average,10,Pune,392.06,14114.16,0.5051
+490,11,Electrical Materials,PVC Heavy Conduit Bundle (25mm),Units,39,713.76,27836.64,Damaged,40,Hyderabad,197.9,7718.1,0.2773
+491,11,Electrical Materials,PVC Heavy Conduit Bundle (25mm),Units,32,678.93,21725.76,New,2,Chennai,571.13,18276.16,0.8412
+492,11,Electrical Materials,PVC Heavy Conduit Bundle (25mm),Units,32,657.63,21044.16,Good,3,Bengaluru,468.51,14992.32,0.7124
+493,11,Electrical Materials,PVC Heavy Conduit Bundle (25mm),Units,30,868.31,26049.3,Average,24,Mumbai,371.78,11153.4,0.4282
+494,11,Electrical Materials,PVC Heavy Conduit Bundle (25mm),Units,50,651.23,32561.5,Damaged,21,Delhi,208.86,10443.0,0.3207
+495,11,Electrical Materials,PVC Heavy Conduit Bundle (25mm),Units,37,792.14,29309.18,New,0,Pune,703.8,26040.6,0.8885
+496,12,Plumbing Materials,Brass & Cast Iron Gate Valve Lot,Units,39,753.4,29382.6,New,1,Bengaluru,660.71,25767.69,0.877
+497,12,Plumbing Materials,Brass & Cast Iron Gate Valve Lot,Units,47,598.06,28108.82,Good,3,Mumbai,447.68,21040.96,0.7486
+498,12,Plumbing Materials,Brass & Cast Iron Gate Valve Lot,Units,38,665.52,25289.76,Average,24,Delhi,297.22,11294.36,0.4466
+499,12,Plumbing Materials,Brass & Cast Iron Gate Valve Lot,Units,48,572.0,27456.0,Damaged,32,Pune,127.58,6123.84,0.223
+500,12,Plumbing Materials,Brass & Cast Iron Gate Valve Lot,Units,5,577.64,2888.2,New,0,Hyderabad,488.45,2442.25,0.8456
+501,12,Plumbing Materials,Brass & Cast Iron Gate Valve Lot,Units,53,748.5,39670.5,Good,9,Chennai,447.73,23729.69,0.5982
+502,12,Plumbing Materials,Brass & Cast Iron Gate Valve Lot,Units,22,482.13,10606.86,Average,27,Bengaluru,197.08,4335.76,0.4088
+503,12,Plumbing Materials,Brass & Cast Iron Gate Valve Lot,Units,53,682.98,36197.94,Damaged,36,Mumbai,177.59,9412.27,0.26
+504,12,Plumbing Materials,Brass & Cast Iron Gate Valve Lot,Units,24,683.96,16415.04,New,4,Delhi,572.8,13747.2,0.8375
+505,12,Plumbing Materials,Brass & Cast Iron Gate Valve Lot,Units,25,595.35,14883.75,Good,6,Pune,416.24,10406.0,0.6992
+506,12,Plumbing Materials,Brass & Cast Iron Gate Valve Lot,Units,39,695.66,27130.74,Average,18,Hyderabad,367.59,14336.01,0.5284
+507,12,Plumbing Materials,Brass & Cast Iron Gate Valve Lot,Units,50,573.27,28663.5,Damaged,38,Chennai,108.85,5442.5,0.1899
+508,12,Plumbing Materials,Brass & Cast Iron Gate Valve Lot,Units,40,648.85,25954.0,New,3,Bengaluru,586.29,23451.6,0.9036
+509,12,Plumbing Materials,Brass & Cast Iron Gate Valve Lot,Units,34,506.94,17235.96,Good,7,Mumbai,353.0,12002.0,0.6963
+510,12,Plumbing Materials,Brass & Cast Iron Gate Valve Lot,Units,59,723.96,42713.64,Average,14,Delhi,352.91,20821.69,0.4875
+511,12,Plumbing Materials,Ceramic Wash Basin & Pedestal,Units,15,3029.62,45444.3,Good,10,Mumbai,1983.69,29755.35,0.6548
+512,12,Plumbing Materials,Ceramic Wash Basin & Pedestal,Units,6,2730.5,16383.0,Average,25,Delhi,1365.75,8194.5,0.5002
+513,12,Plumbing Materials,Ceramic Wash Basin & Pedestal,Units,10,2721.45,27214.5,Damaged,27,Pune,532.19,5321.9,0.1956
+514,12,Plumbing Materials,Ceramic Wash Basin & Pedestal,Units,13,3428.04,44564.52,New,4,Hyderabad,2952.68,38384.84,0.8613
+515,12,Plumbing Materials,Ceramic Wash Basin & Pedestal,Units,13,3820.85,49671.05,Good,3,Chennai,2623.36,34103.68,0.6866
+516,12,Plumbing Materials,Ceramic Wash Basin & Pedestal,Units,2,3173.76,6347.52,Average,26,Bengaluru,1503.31,3006.62,0.4737
+517,12,Plumbing Materials,Ceramic Wash Basin & Pedestal,Units,8,3034.95,24279.6,Damaged,24,Mumbai,687.86,5502.88,0.2266
+518,12,Plumbing Materials,Ceramic Wash Basin & Pedestal,Units,5,2599.6,12998.0,New,3,Delhi,2363.41,11817.05,0.9091
+519,12,Plumbing Materials,Ceramic Wash Basin & Pedestal,Units,1,2661.12,2661.12,Good,9,Pune,1706.53,1706.53,0.6413
+520,12,Plumbing Materials,Ceramic Wash Basin & Pedestal,Units,2,3509.09,7018.18,Average,16,Hyderabad,1871.02,3742.04,0.5332
+521,12,Plumbing Materials,Ceramic Wash Basin & Pedestal,Units,4,3126.45,12505.8,Damaged,12,Chennai,885.5,3542.0,0.2832
+522,12,Plumbing Materials,Ceramic Wash Basin & Pedestal,Units,1,3176.88,3176.88,New,1,Bengaluru,2805.21,2805.21,0.883
+523,12,Plumbing Materials,Ceramic Wash Basin & Pedestal,Units,5,3155.57,15777.85,Good,10,Mumbai,2444.7,12223.5,0.7747
+524,12,Plumbing Materials,Ceramic Wash Basin & Pedestal,Units,10,3272.15,32721.5,Average,23,Delhi,1531.76,15317.6,0.4681
+525,12,Plumbing Materials,Ceramic Wash Basin & Pedestal,Units,8,3401.35,27210.8,Damaged,10,Pune,1061.84,8494.72,0.3122
+526,12,Plumbing Materials,CPVC Brass Elbow & Tee Valve Pack,Units,30,469.38,14081.4,Average,26,Delhi,248.39,7451.7,0.5292
+527,12,Plumbing Materials,CPVC Brass Elbow & Tee Valve Pack,Units,59,464.98,27433.82,Damaged,8,Pune,161.0,9499.0,0.3463
+528,12,Plumbing Materials,CPVC Brass Elbow & Tee Valve Pack,Units,46,488.92,22490.32,New,0,Hyderabad,440.82,20277.72,0.9016
+529,12,Plumbing Materials,CPVC Brass Elbow & Tee Valve Pack,Units,52,398.46,20719.92,Good,14,Chennai,246.24,12804.48,0.618
+530,12,Plumbing Materials,CPVC Brass Elbow & Tee Valve Pack,Units,78,351.18,27392.04,Average,21,Bengaluru,186.96,14582.88,0.5324
+531,12,Plumbing Materials,CPVC Brass Elbow & Tee Valve Pack,Units,15,478.19,7172.85,Damaged,11,Mumbai,195.04,2925.6,0.4079
+532,12,Plumbing Materials,CPVC Brass Elbow & Tee Valve Pack,Units,80,344.01,27520.8,New,1,Delhi,274.16,21932.8,0.797
+533,12,Plumbing Materials,CPVC Brass Elbow & Tee Valve Pack,Units,43,320.12,13765.16,Good,14,Pune,224.45,9651.35,0.7011
+534,12,Plumbing Materials,CPVC Brass Elbow & Tee Valve Pack,Units,31,339.36,10520.16,Average,11,Hyderabad,169.38,5250.78,0.4991
+535,12,Plumbing Materials,CPVC Brass Elbow & Tee Valve Pack,Units,72,517.67,37272.24,Damaged,37,Chennai,93.18,6708.96,0.18
+536,12,Plumbing Materials,CPVC Brass Elbow & Tee Valve Pack,Units,67,342.27,22932.09,New,4,Bengaluru,301.31,20187.77,0.8803
+537,12,Plumbing Materials,CPVC Brass Elbow & Tee Valve Pack,Units,20,446.54,8930.8,Good,11,Mumbai,335.82,6716.4,0.752
+538,12,Plumbing Materials,CPVC Brass Elbow & Tee Valve Pack,Units,56,404.24,22637.44,Average,17,Delhi,180.02,10081.12,0.4453
+539,12,Plumbing Materials,CPVC Brass Elbow & Tee Valve Pack,Units,18,385.1,6931.8,Damaged,8,Pune,141.64,2549.52,0.3678
+540,12,Plumbing Materials,CPVC Brass Elbow & Tee Valve Pack,Units,51,332.25,16944.75,New,0,Hyderabad,274.42,13995.42,0.8259
+541,13,Roofing Materials,Galvanized Corrugated GI Sheet (10ft),Sheets,106,692.76,73432.56,New,0,Mumbai,644.74,68342.44,0.9307
+542,13,Roofing Materials,Galvanized Corrugated GI Sheet (10ft),Sheets,63,679.22,42790.86,Good,13,Delhi,515.05,32448.15,0.7583
+543,13,Roofing Materials,Galvanized Corrugated GI Sheet (10ft),Sheets,65,608.1,39526.5,Average,23,Pune,285.69,18569.85,0.4698
+544,13,Roofing Materials,Galvanized Corrugated GI Sheet (10ft),Sheets,113,581.25,65681.25,Damaged,28,Hyderabad,166.74,18841.62,0.2869
+545,13,Roofing Materials,Galvanized Corrugated GI Sheet (10ft),Sheets,54,654.27,35330.58,New,0,Chennai,546.11,29489.94,0.8347
+546,13,Roofing Materials,Galvanized Corrugated GI Sheet (10ft),Sheets,120,690.91,82909.2,Good,3,Bengaluru,447.25,53670.0,0.6473
+547,13,Roofing Materials,Galvanized Corrugated GI Sheet (10ft),Sheets,56,658.01,36848.56,Average,20,Mumbai,381.95,21389.2,0.5805
+548,13,Roofing Materials,Galvanized Corrugated GI Sheet (10ft),Sheets,107,715.05,76510.35,Damaged,41,Delhi,146.29,15653.03,0.2046
+549,13,Roofing Materials,Galvanized Corrugated GI Sheet (10ft),Sheets,104,730.34,75955.36,New,1,Pune,629.23,65439.92,0.8616
+550,13,Roofing Materials,Galvanized Corrugated GI Sheet (10ft),Sheets,44,644.03,28337.32,Good,10,Hyderabad,401.4,17661.6,0.6233
+551,13,Roofing Materials,Galvanized Corrugated GI Sheet (10ft),Sheets,29,721.78,20931.62,Average,24,Chennai,331.83,9623.07,0.4597
+552,13,Roofing Materials,Galvanized Corrugated GI Sheet (10ft),Sheets,73,679.09,49573.57,Damaged,14,Bengaluru,206.54,15077.42,0.3041
+553,13,Roofing Materials,Galvanized Corrugated GI Sheet (10ft),Sheets,39,633.95,24724.05,New,2,Mumbai,539.85,21054.15,0.8516
+554,13,Roofing Materials,Galvanized Corrugated GI Sheet (10ft),Sheets,55,745.48,41001.4,Good,4,Delhi,527.12,28991.6,0.7071
+555,13,Roofing Materials,Galvanized Corrugated GI Sheet (10ft),Sheets,45,722.39,32507.55,Average,23,Pune,333.19,14993.55,0.4612
+556,13,Roofing Materials,Colour-Coated Profile Roofing Sheet,Sheets,32,848.3,27145.6,Good,5,Delhi,664.68,21269.76,0.7835
+557,13,Roofing Materials,Colour-Coated Profile Roofing Sheet,Sheets,47,744.19,34976.93,Average,25,Pune,397.12,18664.64,0.5336
+558,13,Roofing Materials,Colour-Coated Profile Roofing Sheet,Sheets,95,747.37,71000.15,Damaged,28,Hyderabad,208.26,19784.7,0.2787
+559,13,Roofing Materials,Colour-Coated Profile Roofing Sheet,Sheets,94,806.29,75791.26,New,2,Chennai,686.58,64538.52,0.8515
+560,13,Roofing Materials,Colour-Coated Profile Roofing Sheet,Sheets,13,840.43,10925.59,Good,11,Bengaluru,555.75,7224.75,0.6613
+561,13,Roofing Materials,Colour-Coated Profile Roofing Sheet,Sheets,52,866.09,45036.68,Average,8,Mumbai,424.52,22075.04,0.4902
+562,13,Roofing Materials,Colour-Coated Profile Roofing Sheet,Sheets,49,765.64,37516.36,Damaged,33,Delhi,204.14,10002.86,0.2666
+563,13,Roofing Materials,Colour-Coated Profile Roofing Sheet,Sheets,70,811.05,56773.5,New,1,Pune,681.48,47703.6,0.8402
+564,13,Roofing Materials,Colour-Coated Profile Roofing Sheet,Sheets,28,921.34,25797.52,Good,2,Hyderabad,604.93,16938.04,0.6566
+565,13,Roofing Materials,Colour-Coated Profile Roofing Sheet,Sheets,87,892.75,77669.25,Average,27,Chennai,405.43,35272.41,0.4541
+566,13,Roofing Materials,Colour-Coated Profile Roofing Sheet,Sheets,67,852.23,57099.41,Damaged,7,Bengaluru,205.22,13749.74,0.2408
+567,13,Roofing Materials,Colour-Coated Profile Roofing Sheet,Sheets,35,805.58,28195.3,New,4,Mumbai,706.6,24731.0,0.8771
+568,13,Roofing Materials,Colour-Coated Profile Roofing Sheet,Sheets,35,822.4,28784.0,Good,13,Delhi,515.9,18056.5,0.6273
+569,13,Roofing Materials,Colour-Coated Profile Roofing Sheet,Sheets,17,949.72,16145.24,Average,24,Pune,466.06,7923.02,0.4907
+570,13,Roofing Materials,Colour-Coated Profile Roofing Sheet,Sheets,28,922.49,25829.72,Damaged,37,Hyderabad,166.05,4649.4,0.18
+571,13,Roofing Materials,Polycarbonate Daylight Roof Panel,Sheets,18,1161.52,20907.36,Average,27,Pune,520.53,9369.54,0.4481
+572,13,Roofing Materials,Polycarbonate Daylight Roof Panel,Sheets,50,1314.47,65723.5,Damaged,28,Hyderabad,329.2,16460.0,0.2504
+573,13,Roofing Materials,Polycarbonate Daylight Roof Panel,Sheets,50,998.33,49916.5,New,3,Chennai,775.77,38788.5,0.7771
+574,13,Roofing Materials,Polycarbonate Daylight Roof Panel,Sheets,59,1330.38,78492.42,Good,11,Bengaluru,860.67,50779.53,0.6469
+575,13,Roofing Materials,Polycarbonate Daylight Roof Panel,Sheets,15,1231.5,18472.5,Average,25,Mumbai,698.35,10475.25,0.5671
+576,13,Roofing Materials,Polycarbonate Daylight Roof Panel,Sheets,41,1115.83,45749.03,Damaged,20,Delhi,213.68,8760.88,0.1915
+577,13,Roofing Materials,Polycarbonate Daylight Roof Panel,Sheets,28,1257.28,35203.84,New,2,Pune,1029.27,28819.56,0.8186
+578,13,Roofing Materials,Polycarbonate Daylight Roof Panel,Sheets,31,1108.46,34362.26,Good,4,Hyderabad,779.27,24157.37,0.703
+579,13,Roofing Materials,Polycarbonate Daylight Roof Panel,Sheets,37,1065.66,39429.42,Average,27,Chennai,563.59,20852.83,0.5289
+580,13,Roofing Materials,Polycarbonate Daylight Roof Panel,Sheets,34,1042.94,35459.96,Damaged,11,Bengaluru,414.76,14101.84,0.3977
+581,13,Roofing Materials,Polycarbonate Daylight Roof Panel,Sheets,22,1323.45,29115.9,New,3,Mumbai,1237.7,27229.4,0.9352
+582,13,Roofing Materials,Polycarbonate Daylight Roof Panel,Sheets,58,994.42,57676.36,Good,12,Delhi,606.64,35185.12,0.61
+583,13,Roofing Materials,Polycarbonate Daylight Roof Panel,Sheets,47,1092.42,51343.74,Average,25,Pune,554.81,26076.07,0.5079
+584,13,Roofing Materials,Polycarbonate Daylight Roof Panel,Sheets,18,1328.36,23910.48,Damaged,33,Hyderabad,239.1,4303.8,0.18
+585,13,Roofing Materials,Polycarbonate Daylight Roof Panel,Sheets,36,1301.47,46852.92,New,4,Chennai,1012.9,36464.4,0.7783
+586,14,Other Construction Materials,Modular Steel Scaffolding H-Frame,Units,29,2506.58,72690.82,New,2,Delhi,2224.08,64498.32,0.8873
+587,14,Other Construction Materials,Modular Steel Scaffolding H-Frame,Units,49,2419.3,118545.7,Good,8,Pune,1499.77,73488.73,0.6199
+588,14,Other Construction Materials,Modular Steel Scaffolding H-Frame,Units,47,2243.3,105435.1,Average,27,Hyderabad,960.04,45121.88,0.428
+589,14,Other Construction Materials,Modular Steel Scaffolding H-Frame,Units,42,2278.3,95688.6,Damaged,16,Chennai,595.27,25001.34,0.2613
+590,14,Other Construction Materials,Modular Steel Scaffolding H-Frame,Units,20,2723.71,54474.2,New,4,Bengaluru,2458.42,49168.4,0.9026
+591,14,Other Construction Materials,Modular Steel Scaffolding H-Frame,Units,43,2331.83,100268.69,Good,14,Mumbai,1460.61,62806.23,0.6264
+592,14,Other Construction Materials,Modular Steel Scaffolding H-Frame,Units,4,2311.08,9244.32,Average,15,Delhi,1080.14,4320.56,0.4674
+593,14,Other Construction Materials,Modular Steel Scaffolding H-Frame,Units,41,2286.81,93759.21,Damaged,6,Pune,505.45,20723.45,0.221
+594,14,Other Construction Materials,Modular Steel Scaffolding H-Frame,Units,45,2609.94,117447.3,New,1,Hyderabad,2194.8,98766.0,0.8409
+595,14,Other Construction Materials,Modular Steel Scaffolding H-Frame,Units,50,2762.1,138105.0,Good,2,Chennai,1950.8,97540.0,0.7063
+596,14,Other Construction Materials,Modular Steel Scaffolding H-Frame,Units,32,2426.49,77647.68,Average,19,Bengaluru,1087.5,34800.0,0.4482
+597,14,Other Construction Materials,Modular Steel Scaffolding H-Frame,Units,9,2645.67,23811.03,Damaged,18,Mumbai,866.32,7796.88,0.3274
+598,14,Other Construction Materials,Modular Steel Scaffolding H-Frame,Units,48,2733.68,131216.64,New,4,Delhi,2227.27,106908.96,0.8148
+599,14,Other Construction Materials,Modular Steel Scaffolding H-Frame,Units,49,2320.41,113700.09,Good,13,Pune,1637.89,80256.61,0.7059
+600,14,Other Construction Materials,Modular Steel Scaffolding H-Frame,Units,13,2391.7,31092.1,Average,10,Hyderabad,1396.61,18155.93,0.5839
+601,14,Other Construction Materials,Toughened Clear Glass Partition Panel,Units,21,2092.22,43936.62,Good,10,Pune,1348.39,28316.19,0.6445
+602,14,Other Construction Materials,Toughened Clear Glass Partition Panel,Units,4,2197.34,8789.36,Average,14,Hyderabad,1212.39,4849.56,0.5518
+603,14,Other Construction Materials,Toughened Clear Glass Partition Panel,Units,8,2354.99,18839.92,Damaged,28,Chennai,605.15,4841.2,0.257
+604,14,Other Construction Materials,Toughened Clear Glass Partition Panel,Units,22,2397.65,52748.3,New,0,Bengaluru,1971.76,43378.72,0.8224
+605,14,Other Construction Materials,Toughened Clear Glass Partition Panel,Units,24,2610.87,62660.88,Good,8,Mumbai,1791.84,43004.16,0.6863
+606,14,Other Construction Materials,Toughened Clear Glass Partition Panel,Units,18,2453.09,44155.62,Average,21,Delhi,1077.59,19396.62,0.4393
+607,14,Other Construction Materials,Toughened Clear Glass Partition Panel,Units,25,2188.08,54702.0,Damaged,32,Pune,446.54,11163.5,0.2041
+608,14,Other Construction Materials,Toughened Clear Glass Partition Panel,Units,19,2025.73,38488.87,New,0,Hyderabad,1793.1,34068.9,0.8852
+609,14,Other Construction Materials,Toughened Clear Glass Partition Panel,Units,11,2044.48,22489.28,Good,8,Chennai,1251.26,13763.86,0.612
+610,14,Other Construction Materials,Toughened Clear Glass Partition Panel,Units,26,2445.8,63590.8,Average,10,Bengaluru,1293.35,33627.1,0.5288
+611,14,Other Construction Materials,Toughened Clear Glass Partition Panel,Units,19,2441.11,46381.09,Damaged,38,Mumbai,439.4,8348.6,0.18
+612,14,Other Construction Materials,Toughened Clear Glass Partition Panel,Units,21,2598.12,54560.52,New,2,Delhi,2045.96,42965.16,0.7875
+613,14,Other Construction Materials,Toughened Clear Glass Partition Panel,Units,2,2222.02,4444.04,Good,11,Pune,1493.01,2986.02,0.6719
+614,14,Other Construction Materials,Toughened Clear Glass Partition Panel,Units,19,2060.9,39157.1,Average,9,Hyderabad,1011.87,19225.53,0.491
+615,14,Other Construction Materials,Toughened Clear Glass Partition Panel,Units,10,2001.3,20013.0,Damaged,36,Chennai,576.09,5760.9,0.2879
+616,14,Other Construction Materials,Exterior Acrylic Primer Drum (20L),Units,12,2299.41,27592.92,Average,22,Hyderabad,1198.65,14383.8,0.5213
+617,14,Other Construction Materials,Exterior Acrylic Primer Drum (20L),Units,4,2461.96,9847.84,Damaged,33,Chennai,548.42,2193.68,0.2228
+618,14,Other Construction Materials,Exterior Acrylic Primer Drum (20L),Units,24,2544.71,61073.04,New,1,Bengaluru,2181.05,52345.2,0.8571
+619,14,Other Construction Materials,Exterior Acrylic Primer Drum (20L),Units,14,2361.39,33059.46,Good,12,Mumbai,1678.95,23505.3,0.711
+620,14,Other Construction Materials,Exterior Acrylic Primer Drum (20L),Units,20,2758.71,55174.2,Average,8,Delhi,1561.88,31237.6,0.5662
+621,14,Other Construction Materials,Exterior Acrylic Primer Drum (20L),Units,22,2727.32,60001.04,Damaged,22,Pune,747.25,16439.5,0.274
+622,14,Other Construction Materials,Exterior Acrylic Primer Drum (20L),Units,2,2633.9,5267.8,New,3,Hyderabad,2242.05,4484.1,0.8512
+623,14,Other Construction Materials,Exterior Acrylic Primer Drum (20L),Units,24,3008.85,72212.4,Good,7,Chennai,1999.06,47977.44,0.6644
+624,14,Other Construction Materials,Exterior Acrylic Primer Drum (20L),Units,18,2452.98,44153.64,Average,11,Bengaluru,1160.61,20890.98,0.4731
+625,14,Other Construction Materials,Exterior Acrylic Primer Drum (20L),Units,16,2498.21,39971.36,Damaged,42,Mumbai,449.68,7194.88,0.18
+626,14,Other Construction Materials,Exterior Acrylic Primer Drum (20L),Units,21,2881.34,60508.14,New,1,Delhi,2422.96,50882.16,0.8409
+627,14,Other Construction Materials,Exterior Acrylic Primer Drum (20L),Units,3,2966.82,8900.46,Good,14,Pune,1930.31,5790.93,0.6506
+628,14,Other Construction Materials,Exterior Acrylic Primer Drum (20L),Units,12,2467.81,29613.72,Average,23,Hyderabad,1125.88,13510.56,0.4562
+629,14,Other Construction Materials,Exterior Acrylic Primer Drum (20L),Units,19,2906.39,55221.41,Damaged,32,Chennai,654.12,12428.28,0.2251
+630,14,Other Construction Materials,Exterior Acrylic Primer Drum (20L),Units,19,2245.35,42661.65,New,0,Bengaluru,1830.1,34771.9,0.8151

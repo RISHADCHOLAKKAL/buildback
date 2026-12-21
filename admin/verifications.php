@@ -11,22 +11,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $decision = $_POST['decision'] ?? '';
     $notes = trim($_POST['review_notes'] ?? '');
 
-    $vStmt = $pdo->prepare('SELECT * FROM user_verifications WHERE id = ? LIMIT 1');
+    $vStmt = $pdo->prepare(
+        "SELECT uv.*, u.can_sell, u.role AS user_role
+         FROM user_verifications uv
+         INNER JOIN users u ON u.id = uv.user_id
+         WHERE uv.id = ? LIMIT 1"
+    );
     $vStmt->execute([$vid]);
     $v = $vStmt->fetch();
 
-    if ($v && in_array($decision, ['approved', 'rejected'], true)) {
+    $isValidTarget = $v && (
+        ($v['verification_type'] === 'seller' && !empty($v['can_sell'])) ||
+        ($v['verification_type'] === 'driver' && $v['user_role'] === 'driver')
+    );
+
+    if ($isValidTarget && in_array($decision, ['approved', 'rejected'], true)) {
         $pdo->beginTransaction();
         try {
             $pdo->prepare('UPDATE user_verifications SET status=?, reviewed_by=?, reviewed_at=NOW(), review_notes=? WHERE id=?')
                 ->execute([$decision, (int)$admin['id'], $notes ?: null, $vid]);
 
             if ($decision === 'approved') {
-                $col = match ($v['verification_type']) {
-                    'seller' => 'seller_verified',
-                    'driver' => 'driver_verified',
-                    default => 'email_verified',
-                };
+                $col = ($v['verification_type'] === 'driver') ? 'driver_verified' : 'seller_verified';
                 $pdo->prepare("UPDATE users SET {$col} = 1 WHERE id = ?")->execute([(int)$v['user_id']]);
             }
             $pdo->commit();
@@ -51,6 +57,8 @@ $rows = $pdo->query(
     "SELECT uv.*, u.full_name, u.email, u.role
      FROM user_verifications uv
      INNER JOIN users u ON u.id = uv.user_id
+     WHERE (uv.verification_type = 'seller' AND u.can_sell = 1)
+        OR (uv.verification_type = 'driver' AND u.role = 'driver')
      ORDER BY FIELD(uv.status, 'pending', 'approved', 'rejected'), uv.created_at DESC"
 )->fetchAll();
 
@@ -62,7 +70,7 @@ require_once __DIR__ . '/../includes/header.php';
   <?php require_once __DIR__ . '/../includes/sidebar.php'; ?>
   <main>
     <span class="eyebrow">Trust &amp; Safety</span>
-    <h1 class="font-display" style="font-size:1.85rem;margin:6px 0 18px;">Seller, Driver &amp; Account Verifications</h1>
+    <h1 class="font-display" style="font-size:1.85rem;margin:6px 0 18px;">Seller &amp; Driver Verifications</h1>
 
     <?php if (empty($rows)): ?>
       <div class="bb-card bb-card-body"><p style="margin:0;color:var(--bb-muted);">No verification requests found.</p></div>

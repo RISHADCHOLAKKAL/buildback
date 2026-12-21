@@ -114,24 +114,24 @@ function renderMapMarkers() {
     const marker = L.marker([m.lat, m.lng]).addTo(markersLayer);
     marker.bindPopup(`
       <div style="min-width:190px;">
-        <div style="font-size:11px;font-weight:700;color:#B57A4E;text-transform:uppercase;">${escapeHtml(m.category)}</div>
-        <div style="font-weight:700;margin:3px 0;">${escapeHtml(m.title)}</div>
-        <div style="color:#3F7634;font-weight:700;">${escapeHtml(m.price)}</div>
-        <div style="font-size:12px;color:#6B7280;margin:4px 0 8px;">${escapeHtml(m.stock)} &bull; ${escapeHtml(m.city)}</div>
-        <a href="${m.url}" style="display:inline-block;background:#6BAF5D;color:#fff;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:600;">View Material</a>
+        <div style="font-size:11px;font-weight:700;color:var(--bb-terracotta);text-transform:uppercase;">${escapeHtml(m.category)}</div>
+        <div style="font-weight:700;margin:3px 0;color:var(--bb-ink);">${escapeHtml(m.title)}</div>
+        <div style="color:var(--bb-green-text);font-weight:700;">${escapeHtml(m.price)}</div>
+        <div style="font-size:12px;color:var(--bb-muted);margin:4px 0 8px;">${escapeHtml(m.stock)} &bull; ${escapeHtml(m.city)}</div>
+        <a href="${m.url}" style="display:inline-block;background:var(--bb-green);color:#fff;padding:5px 12px;border-radius:6px;font-size:12px;font-weight:600;">View Material</a>
       </div>
     `);
 
     const itemCard = document.createElement('div');
-    itemCard.style.cssText = 'border:1px solid #E5E7EB;border-radius:12px;padding:10px;display:flex;gap:10px;cursor:pointer;background:#FAFBF9;';
+    itemCard.style.cssText = 'border:1px solid var(--bb-border);border-radius:10px;padding:10px;display:flex;gap:10px;cursor:pointer;background:var(--bb-bg);';
     itemCard.innerHTML = `
-      <img src="${m.image}" style="width:64px;height:64px;border-radius:8px;object-fit:cover;flex-shrink:0;">
+      <img src="${m.image}" style="width:64px;height:64px;border-radius:6px;object-fit:cover;flex-shrink:0;">
       <div style="min-width:0;flex:1;">
-        <div style="font-weight:700;font-size:0.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(m.title)}</div>
-        <div style="font-size:0.78rem;color:#6B7280;">${escapeHtml(m.city)} &bull; ${escapeHtml(m.condition)}${m.dist !== undefined ? ' &bull; ' + m.dist.toFixed(1) + ' km' : ''}</div>
+        <div style="font-weight:700;font-size:0.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--bb-ink);">${escapeHtml(m.title)}</div>
+        <div style="font-size:0.78rem;color:var(--bb-muted);">${escapeHtml(m.city)} &bull; ${escapeHtml(m.condition)}${m.dist !== undefined ? ' &bull; ' + m.dist.toFixed(1) + ' km' : ''}</div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
-          <strong style="color:#3F7634;">${escapeHtml(m.price)}</strong>
-          <a href="${m.url}" style="font-size:0.78rem;font-weight:600;color:#1F2937;text-decoration:underline;">Details</a>
+          <strong style="color:var(--bb-green-text);">${escapeHtml(m.price)}</strong>
+          <a href="${m.url}" style="font-size:0.78rem;font-weight:600;color:var(--bb-ink);text-decoration:underline;">Details</a>
         </div>
       </div>
     `;

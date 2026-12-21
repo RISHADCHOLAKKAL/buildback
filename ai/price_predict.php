@@ -4,6 +4,7 @@ require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/ml_helpers.php';
 
 $categories = get_active_categories();
+$subtypesMap = get_material_subtypes_map();
 $preMatId = (int)($_GET['material_id'] ?? 0);
 $preMat = null;
 if ($preMatId > 0) {
@@ -14,6 +15,12 @@ if ($preMatId > 0) {
 
 $demand = get_demand_analysis();
 $totalTrainRecords = (int)db()->query('SELECT COUNT(*) FROM materials WHERE expected_price > 0 AND quantity > 0')->fetchColumn();
+$csvPath = __DIR__ . '/dataset/material_resale_prices.csv';
+$csvDatasetRows = 0;
+if (is_file($csvPath)) {
+    $lines = file($csvPath, FILE_SKIP_EMPTY_LINES);
+    $csvDatasetRows = max(0, count($lines) - 1);
+}
 
 $pageTitle = 'ML Price Prediction & Demand Analysis — BuildBack';
 $activeNav = 'ai';
@@ -24,7 +31,7 @@ require_once __DIR__ . '/../includes/header.php';
     <div>
       <span class="eyebrow">Random Forest Regression</span>
       <h1 class="font-display" style="font-size:2.1rem;margin:6px 0 4px;">ML Resale Price Estimator &amp; Demand Insights</h1>
-      <p style="margin:0;color:var(--bb-muted);">Trained strictly on <strong><?= $totalTrainRecords ?></strong> live marketplace records in MySQL.</p>
+      <p style="margin:0;color:var(--bb-muted);">Trained on <strong><?= $csvDatasetRows ?></strong> CSV benchmark records + <strong><?= $totalTrainRecords ?></strong> live marketplace records in MySQL.</p>
     </div>
     <a href="<?= BASE_URL ?>/ai/quality.php" class="btn btn-secondary btn-sm">AI Quality Inspection &rarr;</a>
   </div>
@@ -37,11 +44,15 @@ require_once __DIR__ . '/../includes/header.php';
         <div class="bb-grid bb-grid-2">
           <div class="form-group">
             <label class="form-label">Material Category</label>
-            <select name="category_id" class="form-select" required>
+            <select name="category_id" id="priceCategorySelect" class="form-select" onchange="onPriceCategoryChange()" required>
               <?php foreach ($categories as $c): ?>
-                <option value="<?= (int)$c['id'] ?>" <?= ($preMat && (int)$preMat['category_id'] === (int)$c['id']) ? 'selected' : '' ?>><?= e($c['name']) ?></option>
+                <option value="<?= (int)$c['id'] ?>" data-name="<?= e($c['name']) ?>" <?= ($preMat && (int)$preMat['category_id'] === (int)$c['id']) ? 'selected' : '' ?>><?= e($c['name']) ?></option>
               <?php endforeach; ?>
             </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Material Type / Grade</label>
+            <select name="material_subtype" id="priceSubtypeSelect" class="form-select" required></select>
           </div>
           <div class="form-group">
             <label class="form-label">Material Condition</label>
@@ -118,7 +129,7 @@ require_once __DIR__ . '/../includes/header.php';
         <h4 style="margin:12px 0 8px;font-size:0.96rem;">Most Viewed &amp; Negotiated Materials</h4>
         <div style="display:flex;flex-direction:column;gap:8px;">
           <?php foreach ($demand['popular_materials'] as $pm): ?>
-            <div style="display:flex;justify-content:space-between;font-size:0.86rem;padding:8px 0;border-bottom:1px solid #F3F4F6;">
+            <div style="display:flex;justify-content:space-between;font-size:0.86rem;padding:8px 0;border-bottom:1px solid var(--bb-border);">
               <a href="<?= BASE_URL ?>/marketplace/detail.php?id=<?= (int)$pm['id'] ?>" style="font-weight:600;text-decoration:underline;"><?= e($pm['title']) ?></a>
               <span style="color:var(--bb-muted);"><?= (int)$pm['views_count'] ?> views &bull; <?= (int)$pm['offer_count'] ?> offers</span>
             </div>
@@ -138,6 +149,16 @@ require_once __DIR__ . '/../includes/header.php';
 </main>
 
 <script>
+const PRICE_SUBTYPES = <?= json_encode($subtypesMap) ?>;
+function onPriceCategoryChange() {
+  populateSubtypeSelect(
+    document.getElementById('priceCategorySelect'),
+    document.getElementById('priceSubtypeSelect'),
+    PRICE_SUBTYPES
+  );
+}
+document.addEventListener('DOMContentLoaded', onPriceCategoryChange);
+
 async function runPricePrediction(e) {
   e.preventDefault();
   const btn = document.getElementById('predictBtn');
@@ -179,22 +200,23 @@ async function runPricePrediction(e) {
     box.innerHTML = `
       <span class="badge badge-green">${escapeHtml(p.model)}</span>
       <div style="margin-top:14px;">
-        <div class="eyebrow">Estimated Resale Value</div>
+        <div class="eyebrow">Estimated Resale Value${p.material_subtype ? ' &bull; ' + escapeHtml(p.material_subtype) : ''}</div>
         <div style="font-size:2.2rem;font-weight:700;color:var(--bb-green-text);">₹${Number(p.predicted_price).toLocaleString()}</div>
+        ${p.predicted_unit_price ? `<div style="font-size:0.86rem;color:var(--bb-muted);margin-top:2px;">Approx. ₹${Number(p.predicted_unit_price).toLocaleString()} / unit (${p.retention_pct}% value retention)</div>` : ''}
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;">
-        <div style="padding:12px;background:#F9FAFB;border-radius:12px;">
+      <div class="bb-grid bb-grid-2" style="gap:12px;margin-top:14px;">
+        <div style="padding:12px;background:var(--bb-bg);border:1px solid var(--bb-border);border-radius:6px;">
           <div class="eyebrow">Min Estimated</div>
           <strong style="font-size:1.1rem;">₹${Number(p.min_price).toLocaleString()}</strong>
         </div>
-        <div style="padding:12px;background:#F9FAFB;border-radius:12px;">
+        <div style="padding:12px;background:var(--bb-bg);border:1px solid var(--bb-border);border-radius:6px;">
           <div class="eyebrow">Max Estimated</div>
           <strong style="font-size:1.1rem;">₹${Number(p.max_price).toLocaleString()}</strong>
         </div>
       </div>
       ${compHtml}
       <div style="margin-top:14px;font-size:0.8rem;color:var(--bb-muted);">
-        Trained on ${p.training_samples_count} real records &bull; Out-of-Bag R&sup2;: ${p.model_r2_score !== null ? p.model_r2_score : 'N/A'}
+        Trained on ${p.training_samples_count} samples (${p.csv_samples_count ?? 0} CSV + ${p.db_samples_count ?? 0} Live DB) &bull; Out-of-Bag R&sup2;: ${p.model_r2_score !== null ? p.model_r2_score : 'N/A'}
       </div>
     `;
   } catch (err) {
