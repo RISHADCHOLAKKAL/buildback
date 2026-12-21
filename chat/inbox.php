@@ -11,7 +11,8 @@ $convsStmt = $pdo->prepare(
             (SELECT mi.image_path FROM material_images mi WHERE mi.material_id = m.id ORDER BY mi.is_primary DESC LIMIT 1) AS material_image,
             b.full_name AS buyer_name, s.full_name AS seller_name,
             (SELECT COUNT(*) FROM messages msg WHERE msg.conversation_id = c.id AND msg.sender_id != ? AND msg.is_read = 0) AS unread_count,
-            (SELECT msg2.body FROM messages msg2 WHERE msg2.conversation_id = c.id ORDER BY msg2.id DESC LIMIT 1) AS last_body
+            (SELECT COALESCE(NULLIF(msg2.body, ''), IF(msg2.attachment_path IS NOT NULL, 'Photo attachment', NULL))
+             FROM messages msg2 WHERE msg2.conversation_id = c.id ORDER BY msg2.id DESC LIMIT 1) AS last_body
      FROM conversations c
      INNER JOIN materials m ON m.id = c.material_id
      INNER JOIN users b ON b.id = c.buyer_id
@@ -37,7 +38,7 @@ require_once __DIR__ . '/../includes/header.php';
 ?>
 <div class="bb-container bb-dashboard-wrap">
   <?php require_once __DIR__ . '/../includes/sidebar.php'; ?>
-  <main>
+  <main style="min-width:0;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
       <div>
         <span class="eyebrow">Direct Negotiation</span>
@@ -56,6 +57,10 @@ require_once __DIR__ . '/../includes/header.php';
       <div class="chat-shell">
         <!-- Conversations List -->
         <div class="chat-list">
+          <div class="chat-list-header">
+            <span>Conversations</span>
+            <span class="badge badge-neutral"><?= count($conversations) ?></span>
+          </div>
           <?php foreach ($conversations as $cv): ?>
             <?php
               $isBuyer = ((int)$cv['buyer_id'] === $uid);
@@ -63,12 +68,14 @@ require_once __DIR__ . '/../includes/header.php';
               $isAct = ((int)$cv['id'] === $activeConvId);
             ?>
             <a href="<?= BASE_URL ?>/chat/inbox.php?conv_id=<?= (int)$cv['id'] ?>" class="chat-item <?= $isAct ? 'active' : '' ?>">
-              <img src="<?= asset_url($cv['material_image']) ?>" style="width:46px;height:46px;border-radius:10px;object-fit:cover;flex-shrink:0;">
+              <img src="<?= asset_url($cv['material_image']) ?>" alt="" style="width:46px;height:46px;border-radius:10px;object-fit:cover;flex-shrink:0;border:1px solid var(--bb-border);">
               <div style="min-width:0;flex:1;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                  <strong style="font-size:0.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><?= e($peerName) ?></strong>
+                  <strong style="font-size:0.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--bb-ink);"><?= e($peerName) ?></strong>
                   <?php if ((int)$cv['unread_count'] > 0): ?>
                     <span class="badge badge-terracotta"><?= (int)$cv['unread_count'] ?></span>
+                  <?php else: ?>
+                    <span style="font-size:0.7rem;color:var(--bb-muted);flex-shrink:0;"><?= e(time_ago($cv['last_message_at'])) ?></span>
                   <?php endif; ?>
                 </div>
                 <div style="font-size:0.78rem;color:var(--bb-green-text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><?= e($cv['material_title']) ?></div>
@@ -80,56 +87,77 @@ require_once __DIR__ . '/../includes/header.php';
 
         <!-- Active Chat Area -->
         <?php if ($activeConv): ?>
-          <?php $peerName = ((int)$activeConv['buyer_id'] === $uid) ? $activeConv['seller_name'] : $activeConv['buyer_name']; ?>
+          <?php
+            $peerName = ((int)$activeConv['buyer_id'] === $uid) ? $activeConv['seller_name'] : $activeConv['buyer_name'];
+            $peerInitial = strtoupper(substr($peerName, 0, 1));
+          ?>
           <div class="chat-main">
-            <div style="padding:14px 18px;border-bottom:1px solid var(--bb-border);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-              <div>
-                <div style="font-weight:700;font-size:1rem;"><?= e($peerName) ?></div>
-                <div style="font-size:0.8rem;color:var(--bb-muted);">
-                  <a href="<?= BASE_URL ?>/marketplace/detail.php?id=<?= (int)$activeConv['material_id'] ?>" style="text-decoration:underline;"><?= e($activeConv['material_title']) ?></a>
-                  &bull; Listed at <strong><?= format_currency($activeConv['expected_price']) ?></strong> (<?= e($activeConv['available_stock']) ?> <?= e($activeConv['unit']) ?>)
+            <div class="chat-main-header">
+              <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+                <div class="bb-avatar" style="width:40px;height:40px;font-size:1rem;flex-shrink:0;"><?= e($peerInitial) ?></div>
+                <div style="min-width:0;">
+                  <div style="font-weight:700;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><?= e($peerName) ?></div>
+                  <div style="font-size:0.8rem;color:var(--bb-muted);display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                    <a href="<?= BASE_URL ?>/marketplace/detail.php?id=<?= (int)$activeConv['material_id'] ?>" style="text-decoration:underline;font-weight:600;color:var(--bb-ink);"><?= e($activeConv['material_title']) ?></a>
+                    <span>&bull;</span>
+                    <span>Listed at <strong style="color:var(--bb-green-text);"><?= format_currency($activeConv['expected_price']) ?></strong></span>
+                    <span>&bull;</span>
+                    <span><?= e($activeConv['available_stock']) ?> <?= e($activeConv['unit']) ?> available</span>
+                  </div>
                 </div>
               </div>
-              <button type="button" class="btn btn-terracotta btn-sm" onclick="document.getElementById('offerDrawer').classList.toggle('open-drawer')">
+              <button type="button" class="btn btn-terracotta btn-sm" onclick="openOfferDrawer('create_offer')">
                 Make Price Offer
               </button>
             </div>
 
-            <!-- Inline Offer Drawer -->
-            <div id="offerDrawer" style="display:none;padding:14px 18px;background:var(--bb-sand-light);border-bottom:1px solid var(--bb-border-warm);">
-              <form id="offerForm" onsubmit="submitOffer(event)" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;">
-                <div>
-                  <label class="form-label" style="font-size:0.78rem;">Quantity (<?= e($activeConv['unit']) ?>)</label>
-                  <input type="number" step="0.01" name="quantity" class="form-control" style="width:110px;" value="<?= e($activeConv['available_stock']) ?>" required>
+            <!-- Inline Offer / Counteroffer Drawer -->
+            <div id="offerDrawer" class="chat-offer-drawer">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;">
+                <strong id="offerDrawerTitle" style="font-size:0.9rem;color:var(--bb-ink);">Send Price Offer</strong>
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <span id="offerLiveTotal" class="badge badge-green" style="font-size:0.78rem;">Total: <?= format_currency($activeConv['expected_price']) ?></span>
+                  <button type="button" onclick="closeOfferDrawer()" style="background:none;border:none;color:var(--bb-muted);font-size:1.2rem;line-height:1;cursor:pointer;" title="Close">&times;</button>
                 </div>
-                <div>
-                  <label class="form-label" style="font-size:0.78rem;">Unit Price (₹)</label>
-                  <input type="number" step="0.01" name="unit_price" class="form-control" style="width:120px;" required placeholder="Offer/unit">
+              </div>
+              <form id="offerForm" onsubmit="submitOffer(event)" class="chat-offer-form">
+                <input type="hidden" name="offer_action" id="offerActionInput" value="create_offer">
+                <input type="hidden" name="offer_id" id="counterOfferIdInput" value="">
+                <div class="chat-offer-field">
+                  <label class="form-label" style="font-size:0.75rem;">Quantity (<?= e($activeConv['unit']) ?>)</label>
+                  <input type="number" step="0.01" min="0.01" name="quantity" id="offerQtyInput" class="form-control" value="<?= e($activeConv['available_stock']) ?>" oninput="updateOfferPreview()" required>
                 </div>
-                <div>
-                  <label class="form-label" style="font-size:0.78rem;">Expires (Hours)</label>
-                  <input type="number" name="expires_hours" class="form-control" style="width:90px;" value="48" min="1">
+                <div class="chat-offer-field">
+                  <label class="form-label" style="font-size:0.75rem;">Unit Price (₹)</label>
+                  <input type="number" step="0.01" min="0.01" name="unit_price" id="offerPriceInput" class="form-control" value="<?= e($activeConv['expected_price']) ?>" oninput="updateOfferPreview()" required placeholder="Offer/unit">
                 </div>
-                <div style="flex:1;min-width:160px;">
-                  <label class="form-label" style="font-size:0.78rem;">Notes</label>
-                  <input type="text" name="notes" class="form-control" placeholder="Pickup terms or notes...">
+                <div class="chat-offer-field chat-offer-field-sm">
+                  <label class="form-label" style="font-size:0.75rem;">Expires (Hrs)</label>
+                  <input type="number" name="expires_hours" id="offerHoursInput" class="form-control" value="48" min="1" max="336">
                 </div>
-                <button type="submit" class="btn btn-primary btn-sm">Send Offer</button>
+                <div class="chat-offer-field chat-offer-field-notes">
+                  <label class="form-label" style="font-size:0.75rem;">Notes (Optional)</label>
+                  <input type="text" name="notes" id="offerNotesInput" class="form-control" placeholder="Pickup terms, loading, or batch notes...">
+                </div>
+                <button type="submit" id="offerSubmitBtn" class="btn btn-primary btn-sm" style="height:38px;">Send Offer</button>
               </form>
             </div>
 
             <div class="chat-messages" id="chatMessages">
-              <div style="text-align:center;color:var(--bb-muted);font-size:0.86rem;">Loading conversation...</div>
+              <div style="text-align:center;color:var(--bb-muted);font-size:0.86rem;padding:24px;">Loading conversation...</div>
             </div>
 
-            <form id="chatSendForm" onsubmit="sendChatMessage(event)" enctype="multipart/form-data" style="padding:12px 16px;border-top:1px solid var(--bb-border);display:flex;gap:8px;align-items:center;background:#fff;">
-              <label class="btn btn-secondary btn-sm" style="cursor:pointer;margin:0;" title="Share Image">
+            <form id="chatSendForm" onsubmit="sendChatMessage(event)" enctype="multipart/form-data" class="chat-composer">
+              <label class="btn btn-secondary btn-sm" style="cursor:pointer;margin:0;flex-shrink:0;" title="Share Image">
                 Photo
-                <input type="file" name="image" id="chatImageInput" accept="image/*" style="display:none;" onchange="document.getElementById('chatImgLabel').textContent = this.files[0]?.name || ''">
+                <input type="file" name="image" id="chatImageInput" accept="image/*" style="display:none;" onchange="handleChatFileSelect(this)">
               </label>
-              <span id="chatImgLabel" style="font-size:0.75rem;color:var(--bb-muted);max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
-              <input type="text" name="body" id="chatBodyInput" class="form-control" placeholder="Type a message or negotiate..." style="flex:1;border-radius:999px;">
-              <button type="submit" class="btn btn-primary btn-sm">Send &rarr;</button>
+              <span id="chatImgPreviewPill" class="chat-file-pill" style="display:none;">
+                <span id="chatImgLabel"></span>
+                <button type="button" onclick="clearChatFile()" aria-label="Remove image">&times;</button>
+              </span>
+              <input type="text" name="body" id="chatBodyInput" class="form-control" placeholder="Write a message or price note..." style="flex:1;min-width:0;border-radius:999px;">
+              <button type="submit" id="chatSendBtn" class="btn btn-primary btn-sm" style="flex-shrink:0;">Send &rarr;</button>
             </form>
           </div>
         <?php endif; ?>
@@ -138,14 +166,13 @@ require_once __DIR__ . '/../includes/header.php';
   </main>
 </div>
 
-<style>
-#offerDrawer.open-drawer { display: block !important; }
-</style>
-
 <?php if ($activeConv): ?>
 <script>
-const ACTIVE_CONV_ID = <?= (int)$activeConv['id'] ?>;
-const CURRENT_USER_ID = <?= $uid ?>;
+window.ACTIVE_CONV_ID = <?= (int)$activeConv['id'] ?>;
+window.CURRENT_USER_ID = <?= $uid ?>;
+window.ACTIVE_MATERIAL_UNIT = <?= json_encode((string)$activeConv['unit']) ?>;
+window.ACTIVE_LISTED_PRICE = <?= (float)$activeConv['expected_price'] ?>;
+window.ACTIVE_STOCK = <?= (float)$activeConv['available_stock'] ?>;
 </script>
 <script src="<?= BASE_URL ?>/assets/js/chat.js"></script>
 <?php endif; ?>

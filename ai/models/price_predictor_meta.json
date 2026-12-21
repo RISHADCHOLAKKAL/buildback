@@ -1,0 +1,35 @@
+{
+  "algorithm": "RandomForest",
+  "oob_r2": 0.952,
+  "candidate_scores": {
+    "RandomForest": {
+      "test_r2": 0.964,
+      "test_retention_mae": 0.0368,
+      "test_price_rmse_inr": 2598.23
+    },
+    "ExtraTrees": {
+      "test_r2": 0.9638,
+      "test_retention_mae": 0.0362,
+      "test_price_rmse_inr": 2508.15
+    }
+  },
+  "csv_samples_count": 630,
+  "categories": [
+    "Bricks",
+    "Cement",
+    "Doors",
+    "Electrical Materials",
+    "Gravel",
+    "Other Construction Materials",
+    "Pipes",
+    "Plumbing Materials",
+    "Roofing Materials",
+    "Sand",
+    "Steel",
+    "Tiles",
+    "Windows",
+    "Wood"
+  ],
+  "subtypes_count": 42,
+  "trained_at": "2026-12-17T15:37:57.546297+00:00"
+}

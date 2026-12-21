@@ -1,6 +1,43 @@
 /**
- * BuildBack Global Frontend Helpers (Wishlist, Comparison, Notifications Polling)
+ * BuildBack Global Frontend Helpers (Theme, Wishlist, Comparison, Notifications Polling)
  */
+
+function populateSubtypeSelect(catSel, subSel, subtypesMap, preferred = '') {
+  if (!catSel || !subSel || !subtypesMap) return;
+  const opt = catSel.options[catSel.selectedIndex];
+  const catName = (opt && (opt.dataset.name || opt.textContent.replace(/\s*\([^)]*\)$/, ''))) || '';
+  const list = subtypesMap[catName.trim()] || ['Standard'];
+  subSel.innerHTML = list.map(st => `<option value="${escapeHtml(st)}">${escapeHtml(st)}</option>`).join('');
+  if (preferred && list.includes(preferred)) {
+    subSel.value = preferred;
+  }
+}
+
+function syncThemeIcon() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const sun = document.getElementById('themeIconSun');
+  const moon = document.getElementById('themeIconMoon');
+  if (sun) sun.style.display = isDark ? 'block' : 'none';
+  if (moon) moon.style.display = isDark ? 'none' : 'block';
+}
+
+function toggleBuildBackTheme() {
+  const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  const next = current === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  try { localStorage.setItem('bb_theme', next); } catch (_) {}
+  syncThemeIcon();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  syncThemeIcon();
+  document.addEventListener('click', (e) => {
+    const nav = document.getElementById('mainNav');
+    if (nav && nav.classList.contains('open') && !e.target.closest('#mainNav') && !e.target.closest('.bb-mobile-toggle')) {
+      nav.classList.remove('open');
+    }
+  });
+});
 
 async function bbFetch(url, options = {}) {
   const headers = Object.assign({

@@ -105,7 +105,7 @@ require_once __DIR__ . '/../includes/header.php';
       <?php else: ?>
         <div style="display:flex;flex-direction:column;gap:8px;">
           <?php foreach ($recentActivity as $act): ?>
-            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #F3F4F6;font-size:0.86rem;">
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--bb-border);font-size:0.86rem;">
               <span>
                 <strong><?= e(ucwords(str_replace('_', ' ', $act['activity_type']))) ?></strong>:
                 <?php if ($act['material_title']): ?>

@@ -23,8 +23,8 @@ $canSell = !empty($u['can_sell']) || $u['role'] === 'seller';
       <div style="font-weight:700;font-size:0.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><?= e($u['full_name']) ?></div>
       <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:2px;">
         <span class="badge badge-green"><?= e(ucfirst($u['role'])) ?></span>
-        <?php if ($u['seller_verified']): ?><span class="badge badge-sky">Verified Seller</span><?php endif; ?>
-        <?php if ($u['driver_verified']): ?><span class="badge badge-sky">Verified Driver</span><?php endif; ?>
+        <?php if ($canSell && !$isDriver && !empty($u['seller_verified'])): ?><span class="badge badge-sky">Verified Seller</span><?php endif; ?>
+        <?php if ($isDriver && !empty($u['driver_verified'])): ?><span class="badge badge-sky">Verified Driver</span><?php endif; ?>
       </div>
     </div>
   </div>
@@ -57,6 +57,9 @@ $canSell = !empty($u['can_sell']) || $u['role'] === 'seller';
       <a href="<?= BASE_URL ?>/seller/dashboard.php" class="bb-sidebar-link <?= $sidebarActive === 'seller_dash' ? 'active' : '' ?>">Seller Dashboard</a>
       <a href="<?= BASE_URL ?>/seller/add_material.php" class="bb-sidebar-link <?= $sidebarActive === 'add_material' ? 'active' : '' ?>">+ Add Material</a>
       <a href="<?= BASE_URL ?>/seller/listings.php" class="bb-sidebar-link <?= $sidebarActive === 'my_listings' ? 'active' : '' ?>">My Listings</a>
+      <?php if (!$canBuy): ?>
+        <a href="<?= BASE_URL ?>/buyer/transactions.php" class="bb-sidebar-link <?= $sidebarActive === 'transactions' ? 'active' : '' ?>">Deals &amp; Transactions</a>
+      <?php endif; ?>
     <?php endif; ?>
 
     <?php if ($isDriver): ?>
@@ -73,7 +76,7 @@ $canSell = !empty($u['can_sell']) || $u['role'] === 'seller';
     <a href="<?= BASE_URL ?>/ai/price_predict.php" class="bb-sidebar-link <?= $sidebarActive === 'ai_price' ? 'active' : '' ?>">ML Price &amp; Demand</a>
 
     <div class="bb-sidebar-section">Account</div>
-    <a href="<?= BASE_URL ?>/pages/profile.php" class="bb-sidebar-link <?= $sidebarActive === 'profile' ? 'active' : '' ?>">Profile &amp; Verification</a>
+    <a href="<?= BASE_URL ?>/pages/profile.php" class="bb-sidebar-link <?= $sidebarActive === 'profile' ? 'active' : '' ?>"><?= ($canSell || $isDriver) ? 'Profile &amp; Verification' : 'Profile Settings' ?></a>
     <a href="<?= BASE_URL ?>/pages/notifications.php" class="bb-sidebar-link <?= $sidebarActive === 'notifications' ? 'active' : '' ?>">Notifications</a>
     <a href="<?= BASE_URL ?>/pages/complaints.php" class="bb-sidebar-link <?= $sidebarActive === 'complaints' ? 'active' : '' ?>">Complaints &amp; Support</a>
     <a href="<?= BASE_URL ?>/auth/logout.php" class="bb-sidebar-link" style="color:#B91C1C;">Sign Out</a>

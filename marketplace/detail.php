@@ -100,7 +100,7 @@ require_once __DIR__ . '/../includes/header.php';
       <div class="bb-card bb-card-body">
         <span class="eyebrow">Material Description</span>
         <h2 style="margin:6px 0 12px;font-size:1.3rem;">Specifications &amp; Notes</h2>
-        <p style="margin:0;white-space:pre-line;color:#374151;"><?= e($m['description']) ?></p>
+        <p style="margin:0;white-space:pre-line;color:var(--bb-ink);"><?= e($m['description']) ?></p>
 
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:20px;padding-top:18px;border-top:1px solid var(--bb-border);">
           <div><div class="eyebrow">Total Listed</div><strong><?= e(number_format((float)$m['quantity'], 2)) ?> <?= e($m['unit']) ?></strong></div>

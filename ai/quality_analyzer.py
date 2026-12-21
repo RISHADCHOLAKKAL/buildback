@@ -20,6 +20,7 @@ if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
 from quality_features import (
+    check_construction_relevance,
     compute_cv_signals,
     extract_ml_features,
     load_image_rgb,
@@ -109,6 +110,26 @@ def _build_ml_report(rgb: np.ndarray, sig: dict, pred: dict, material_type: str)
     top_meta = resolved[top_idx]
     top_conf = float(probs[top_idx] * 100.0)
 
+    if top_class.lower() in ("non_material", "unrelated", "other", "random") or top_conf < 45.0:
+        return {
+            "status": "not_material",
+            "is_valid_material": False,
+            "is_good": False,
+            "estimated_condition": "Unavailable",
+            "quality_score": None,
+            "detected_defects": [],
+            "analysis_summary": (
+                f"Low confidence ({top_conf:.1f}%): this image does not clearly match a construction material "
+                "(bricks, steel, cement, sand, tiles, wood, doors, or windows)."
+            ),
+            "metrics": {
+                "model_used": pred["model_used"],
+                "predicted_class": top_class,
+                "prediction_confidence_pct": round(top_conf, 1),
+                "analyzed_resolution": f"{sig['w_px']}x{sig['h_px']}",
+            },
+        }
+
     # Probability-weighted quality score [0..100]
     weighted_score = float(sum(float(p) * float(m.get("base_score", 50.0)) for p, m in zip(probs, resolved)))
     quality_score = max(8.0, min(98.0, weighted_score))
@@ -171,6 +192,7 @@ def _build_ml_report(rgb: np.ndarray, sig: dict, pred: dict, material_type: str)
     class_probs = {str(c): round(float(p) * 100.0, 2) for c, p in zip(classes, probs)}
     return {
         "status": "completed",
+        "is_valid_material": True,
         "is_good": is_good,
         "estimated_condition": condition,
         "quality_score": round(quality_score, 2),
@@ -264,6 +286,7 @@ def _build_heuristic_report(sig: dict, material_type: str) -> dict:
 
     return {
         "status": "completed",
+        "is_valid_material": True,
         "is_good": is_good,
         "estimated_condition": condition,
         "quality_score": round(quality_score, 2),
@@ -289,6 +312,24 @@ def analyze_material_image(image_path: str, material_type: str = "auto", models_
         raise ValueError("Image resolution is too small for inspection.")
 
     sig = compute_cv_signals(rgb)
+
+    is_relevant, reject_reason, diag = check_construction_relevance(rgb, sig)
+    if not is_relevant:
+        return {
+            "status": "not_material",
+            "is_valid_material": False,
+            "is_good": False,
+            "estimated_condition": "Unavailable",
+            "quality_score": None,
+            "detected_defects": [],
+            "analysis_summary": reject_reason,
+            "metrics": {
+                "model_used": "relevance_gate",
+                "material_type": material_type,
+                "analyzed_resolution": f"{w_px}x{h_px}",
+                **diag,
+            },
+        }
 
     # 1. Try trained ONNX Deep Learning CNN if present
     try:

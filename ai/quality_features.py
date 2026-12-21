@@ -293,6 +293,83 @@ def compute_cv_signals(rgb: np.ndarray) -> dict:
     }
 
 
+def _load_face_cascade():
+    try:
+        import cv2
+        xml = os.path.join(getattr(getattr(cv2, "data", None), "haarcascades", ""), "haarcascade_frontalface_default.xml")
+        if not os.path.isfile(xml):
+            return None
+        if hasattr(cv2, "CascadeClassifier"):
+            return cv2.CascadeClassifier(xml)
+        if hasattr(cv2, "objdetect") and hasattr(cv2.objdetect, "CascadeClassifier"):
+            return cv2.objdetect.CascadeClassifier(xml)
+    except Exception:
+        pass
+    return None
+
+
+def check_construction_relevance(rgb: np.ndarray, sig: dict) -> tuple[bool, str, dict]:
+    """
+    Verify whether an image looks like a real construction material photo rather than a
+    random unrelated image (UI screenshot, document, blank frame, portrait/selfie, nature/foliage,
+    deep sky/ocean, or neon/synthetic graphic).
+    Returns (is_relevant, reason_if_rejected, diagnostics_dict).
+    """
+    h, sat, val = sig["hue"], sig["sat"], sig["val"]
+    gray = sig["gray"]
+
+    gray_std = float(np.std(gray))
+    dyn_range = float(np.percentile(gray, 98) - np.percentile(gray, 2))
+    white_flat = float(np.mean((val > 0.94) & (sat < 0.08) & (sig["grad_mag"] < 0.05)))
+    black_flat = float(np.mean((val < 0.06) & (sig["grad_mag"] < 0.05)))
+    green_foliage = float(np.mean((h >= 70.0) & (h <= 165.0) & (sat > 0.28) & (val > 0.18)))
+    blue_sky = float(np.mean((h >= 185.0) & (h <= 255.0) & (sat > 0.35) & (val > 0.25)))
+    magenta_neon = float(np.mean((h >= 265.0) & (h <= 338.0) & (sat > 0.28) & (val > 0.20)))
+    # Exclude natural warm earth/brick/terracotta/wood hues (0..42, 345..360) from hyper-saturation check
+    non_earth_hyper_sat = float(np.mean((sat > 0.68) & (h > 42.0) & (h < 345.0)))
+
+    quant = ((rgb // 16) * 16).reshape(-1, 3)
+    uniq_colors = int(len(np.unique(quant, axis=0)))
+
+    face_count = 0
+    cascade = _load_face_cascade()
+    if cascade is not None:
+        try:
+            gray_u8 = (gray * 255.0).astype(np.uint8)
+            faces = cascade.detectMultiScale(gray_u8, scaleFactor=1.15, minNeighbors=6, minSize=(42, 42))
+            face_count = int(len(faces)) if faces is not None else 0
+        except Exception:
+            face_count = 0
+
+    diag = {
+        "gray_std": round(gray_std, 4),
+        "unique_quant_colors": uniq_colors,
+        "white_flat_pct": round(white_flat * 100.0, 2),
+        "black_flat_pct": round(black_flat * 100.0, 2),
+        "foliage_green_pct": round(green_foliage * 100.0, 2),
+        "sky_blue_pct": round(blue_sky * 100.0, 2),
+        "neon_magenta_pct": round(magenta_neon * 100.0, 2),
+        "detected_faces": face_count,
+    }
+
+    if gray_std < 0.035 or dyn_range < 0.12 or uniq_colors < 20:
+        return False, "Image is too blank, uniform, or low-detail to inspect a construction material.", diag
+    if face_count > 0:
+        return False, "Human portrait/face detected — please upload a photo of a construction material instead.", diag
+    if white_flat > 0.30 or black_flat > 0.38:
+        return False, "Image appears to be a UI screenshot, document, or dark backdrop rather than a building material.", diag
+    if uniq_colors < 55 and sig["texture_variance"] < 0.045:
+        return False, "Image looks like a flat graphic, diagram, or synthetic illustration rather than a real material photo.", diag
+    if green_foliage > 0.22:
+        return False, "Image appears to show plants, grass, or outdoor foliage rather than a construction material.", diag
+    if blue_sky > 0.32:
+        return False, "Image is dominated by bright sky/water or non-material blue tones.", diag
+    if magenta_neon > 0.12 or non_earth_hyper_sat > 0.30:
+        return False, "Image contains vivid non-construction colors (e.g., flowers, artwork, or synthetic graphics).", diag
+
+    return True, "", diag
+
+
 def extract_ml_features(rgb: np.ndarray) -> np.ndarray:
     """
     Extract a fixed-length (54-dim) feature vector from an RGB image for scikit-learn training & inference.

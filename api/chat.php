@@ -34,8 +34,8 @@ if ($action === 'poll') {
     $msgStmt = $pdo->prepare(
         "SELECT m.*, u.full_name AS sender_name,
                 o.quantity AS offer_quantity, o.unit_price AS offer_unit_price,
-                o.total_price AS offer_total_price, o.status AS offer_status,
-                o.expires_at AS offer_expires_at, o.offered_by AS offer_by
+                o.total_price AS offer_total_price, o.notes AS offer_notes,
+                o.status AS offer_status, o.expires_at AS offer_expires_at, o.offered_by AS offer_by
          FROM messages m
          INNER JOIN users u ON u.id = m.sender_id
          LEFT JOIN offers o ON o.id = m.offer_id
@@ -46,7 +46,7 @@ if ($action === 'poll') {
     $messages = $msgStmt->fetchAll();
 
     // Also fetch current active/latest offers so statuses stay live
-    $offersStmt = $pdo->prepare('SELECT * FROM offers WHERE conversation_id = ? ORDER BY id DESC LIMIT 10');
+    $offersStmt = $pdo->prepare('SELECT * FROM offers WHERE conversation_id = ? ORDER BY id DESC LIMIT 50');
     $offersStmt->execute([$convId]);
     $offers = $offersStmt->fetchAll();
 

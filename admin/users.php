@@ -65,8 +65,8 @@ require_once __DIR__ . '/../includes/header.php';
               </td>
               <td><span class="badge badge-neutral"><?= e(ucfirst($u['role'])) ?></span></td>
               <td>
-                <?php if ($u['seller_verified']): ?><span class="badge badge-green">Seller ✓</span><?php endif; ?>
-                <?php if ($u['driver_verified']): ?><span class="badge badge-sky">Driver ✓</span><?php endif; ?>
+                <?php if (!empty($u['can_sell']) && $u['seller_verified']): ?><span class="badge badge-green">Seller ✓</span><?php endif; ?>
+                <?php if ($u['role'] === 'driver' && $u['driver_verified']): ?><span class="badge badge-sky">Driver ✓</span><?php endif; ?>
               </td>
               <td><?= e($u['city'] ?: '—') ?></td>
               <td><span class="badge <?= status_badge_class($u['account_status']) ?>"><?= e(ucfirst($u['account_status'])) ?></span></td>

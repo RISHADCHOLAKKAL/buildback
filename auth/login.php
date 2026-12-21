@@ -49,29 +49,46 @@ require_once __DIR__ . '/../includes/header.php';
       <div class="bb-alert bb-alert-error"><?= e($error) ?></div>
     <?php endif; ?>
 
-    <form method="post">
+    <form method="post" id="loginForm">
       <?= csrf_field() ?>
       <input type="hidden" name="redirect" value="<?= e($redirectTarget) ?>">
       <div class="form-group">
         <label class="form-label">Email Address</label>
-        <input type="email" name="email" class="form-control" value="<?= e($email) ?>" required autofocus>
+        <input type="email" name="email" id="loginEmail" class="form-control" value="<?= e($email) ?>" required autofocus>
       </div>
       <div class="form-group">
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <label class="form-label">Password</label>
           <a href="<?= BASE_URL ?>/auth/forgot_password.php" style="font-size:0.8rem;color:var(--bb-green-text);font-weight:600;">Forgot password?</a>
         </div>
-        <input type="password" name="password" class="form-control" required>
+        <input type="password" name="password" id="loginPassword" class="form-control" required>
       </div>
-      <button type="submit" class="btn btn-primary btn-lg" style="width:100%;margin-top:8px;">Sign In &rarr;</button>
+      <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-lg" style="width:100%;margin-top:8px;">Sign In &rarr;</button>
     </form>
 
-    <div class="bb-sand-box" style="padding:14px 16px;margin-top:20px;font-size:0.8rem;">
-      <div style="font-weight:700;margin-bottom:6px;color:var(--bb-ink);">Seeded Local Accounts (XAMPP Testing):</div>
-      <div>Admin: <code>admin@buildback.local</code> / <code>Admin@123</code></div>
-      <div>Seller/Buyer: <code>arjun@buildback.local</code> / <code>Builder@123</code></div>
-      <div>Buyer/Seller: <code>meera@buildback.local</code> / <code>Builder@123</code></div>
-      <div>Driver: <code>ramesh@buildback.local</code> / <code>Driver@123</code></div>
+    <div class="bb-sand-box" style="padding:14px 16px;margin-top:20px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <span style="font-weight:700;font-size:0.82rem;color:var(--bb-ink);">One-Click Demo Login</span>
+        <span style="font-size:0.72rem;color:var(--bb-muted);">Click to fill &amp; sign in</span>
+      </div>
+      <div class="demo-login-grid">
+        <button type="button" class="demo-login-btn" onclick="quickDemoLogin('admin@buildback.local', 'Admin@123')">
+          <strong>Admin</strong>
+          <span>admin@buildback.local</span>
+        </button>
+        <button type="button" class="demo-login-btn" onclick="quickDemoLogin('arjun@buildback.local', 'Builder@123')">
+          <strong>Seller / Buyer (Arjun)</strong>
+          <span>arjun@buildback.local</span>
+        </button>
+        <button type="button" class="demo-login-btn" onclick="quickDemoLogin('meera@buildback.local', 'Builder@123')">
+          <strong>Buyer / Seller (Meera)</strong>
+          <span>meera@buildback.local</span>
+        </button>
+        <button type="button" class="demo-login-btn" onclick="quickDemoLogin('ramesh@buildback.local', 'Driver@123')">
+          <strong>Driver (Ramesh)</strong>
+          <span>ramesh@buildback.local</span>
+        </button>
+      </div>
     </div>
 
     <p style="text-align:center;margin-top:18px;font-size:0.88rem;color:var(--bb-muted);">
@@ -79,5 +96,21 @@ require_once __DIR__ . '/../includes/header.php';
     </p>
   </div>
 </main>
+<script>
+function quickDemoLogin(email, password) {
+  const emailEl = document.getElementById('loginEmail');
+  const passEl = document.getElementById('loginPassword');
+  const btnEl = document.getElementById('loginSubmitBtn');
+  const formEl = document.getElementById('loginForm');
+  if (!emailEl || !passEl || !formEl) return;
+  emailEl.value = email;
+  passEl.value = password;
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.textContent = 'Signing in...';
+  }
+  formEl.submit();
+}
+</script>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
 

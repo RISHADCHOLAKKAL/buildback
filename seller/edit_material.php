@@ -98,7 +98,7 @@ require_once __DIR__ . '/../includes/header.php';
           <label class="form-label">Current Images</label>
           <div style="display:flex;gap:12px;flex-wrap:wrap;">
             <?php foreach ($images as $im): ?>
-              <div style="position:relative;border:1px solid var(--bb-border);border-radius:12px;padding:6px;background:#fff;">
+              <div style="position:relative;border:1px solid var(--bb-border);border-radius:12px;padding:6px;background:var(--bb-surface);">
                 <img src="<?= asset_url($im['image_path']) ?>" style="width:96px;height:72px;object-fit:cover;border-radius:8px;">
                 <form method="post" style="margin-top:4px;text-align:center;">
                   <?= csrf_field() ?>

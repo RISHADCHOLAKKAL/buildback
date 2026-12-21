@@ -15,18 +15,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = strtolower(trim($_POST['email'] ?? ''));
     $phone = trim($_POST['phone'] ?? '');
     $city = trim($_POST['city'] ?? '');
-    $role = $_POST['role'] ?? 'buyer';
+    $accountType = $_POST['role'] ?? 'buyer';
     $password = $_POST['password'] ?? '';
     $confirm = $_POST['password_confirm'] ?? '';
 
-    $old = compact('full_name', 'email', 'phone', 'city', 'role');
-    $old['full_name'] = $fullName;
+    $old = [
+        'full_name' => $fullName,
+        'email' => $email,
+        'phone' => $phone,
+        'city' => $city,
+        'role' => $accountType,
+    ];
 
     if (strlen($fullName) < 2) $errors[] = 'Please enter your full name.';
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = 'Please enter a valid email address.';
     if (strlen($password) < 8) $errors[] = 'Password must be at least 8 characters long.';
     if ($password !== $confirm) $errors[] = 'Passwords do not match.';
-    if (!in_array($role, ['buyer', 'seller', 'driver'], true)) $role = 'buyer';
+    if (!in_array($accountType, ['buyer', 'seller', 'both', 'driver'], true)) {
+        $accountType = 'buyer';
+    }
 
     if (empty($errors)) {
         $check = db()->prepare('SELECT id FROM users WHERE email = ? LIMIT 1');
@@ -34,9 +41,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($check->fetch()) {
             $errors[] = 'An account with this email already exists.';
         } else {
-            // A registered buyer/seller can act as both Buyer and Seller
-            $canBuy = ($role === 'driver') ? 0 : 1;
-            $canSell = ($role === 'driver') ? 0 : 1;
+            [$dbRole, $canBuy, $canSell] = match ($accountType) {
+                'buyer'  => ['buyer', 1, 0],
+                'seller' => ['seller', 0, 1],
+                'both'   => ['seller', 1, 1],
+                'driver' => ['driver', 0, 0],
+            };
 
             $stmt = db()->prepare(
                 'INSERT INTO users (full_name, email, phone, password_hash, role, can_buy, can_sell, city, account_status, email_verified)
@@ -47,7 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $email,
                 $phone ?: null,
                 password_hash($password, PASSWORD_DEFAULT),
-                $role,
+                $dbRole,
                 $canBuy,
                 $canSell,
                 $city ?: null,
@@ -56,17 +66,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $newId = (int)db()->lastInsertId();
             $user = db()->query("SELECT * FROM users WHERE id = {$newId}")->fetch();
             login_user($user);
+
+            $welcomeMsg = match ($accountType) {
+                'driver' => 'Complete your vehicle & license registration to start accepting transport bookings.',
+                'buyer'  => 'Your Buyer account is active. Browse surplus materials, run AI checks, and send offers.',
+                'seller' => 'Your Seller account is active. List leftover construction materials and verify your profile to build trust.',
+                default  => 'Your Seller & Buyer account supports both listing and purchasing construction materials.',
+            };
             create_notification(
                 $newId,
                 'welcome',
                 'Welcome to BuildBack!',
-                $role === 'driver'
-                    ? 'Complete your vehicle & license registration to start accepting transport bookings.'
-                    : 'Your account supports both buying and selling construction materials. Complete verification to build trust.',
-                $role === 'driver' ? BASE_URL . '/driver/register_driver.php' : BASE_URL . '/pages/profile.php'
+                $welcomeMsg,
+                $accountType === 'driver'
+                    ? BASE_URL . '/driver/register_driver.php'
+                    : ($accountType === 'buyer' ? BASE_URL . '/buyer/dashboard.php' : BASE_URL . '/pages/profile.php#kyc-verification')
             );
+
+            if (in_array($accountType, ['seller', 'both'], true)) {
+                create_notification(
+                    $newId,
+                    'kyc_required',
+                    'Complete Seller KYC Verification',
+                    'Upload your Contractor ID, GST certificate, or business proof on your Profile page to unlock the Verified Seller badge.',
+                    BASE_URL . '/pages/profile.php#kyc-verification'
+                );
+                set_flash('info', 'Account created! Complete your Seller KYC verification below to earn the Verified Seller badge (or open your Seller Dashboard anytime).');
+                redirect(BASE_URL . '/pages/profile.php?onboarding=seller#kyc-verification');
+            }
+
             set_flash('success', 'Account created! Welcome to BuildBack.');
-            if ($role === 'driver') {
+            if ($accountType === 'driver') {
                 redirect(BASE_URL . '/driver/register_driver.php');
             }
             redirect(dashboard_url_for_user($user));
@@ -82,7 +112,7 @@ require_once __DIR__ . '/../includes/header.php';
     <span class="eyebrow">Join BuildBack</span>
     <h1 class="font-display" style="font-size:2rem;margin:8px 0 6px;">Create Your Account</h1>
     <p style="color:var(--bb-muted);margin-top:0;margin-bottom:22px;font-size:0.92rem;">
-      Buyers and Sellers automatically receive dual access to both purchase and sell leftover construction materials.
+      Select whether you want to join as a Buyer, Seller, Seller &amp; Buyer (both), or Transport Driver.
     </p>
 
     <?php if ($errors): ?>
@@ -96,10 +126,11 @@ require_once __DIR__ . '/../includes/header.php';
     <form method="post">
       <?= csrf_field() ?>
       <div class="form-group">
-        <label class="form-label">Primary Account Type</label>
+        <label class="form-label">Account Type</label>
         <select name="role" class="form-select" required>
-          <option value="buyer" <?= $old['role'] === 'buyer' ? 'selected' : '' ?>>Buyer &amp; Seller (Individual / Contractor)</option>
-          <option value="seller" <?= $old['role'] === 'seller' ? 'selected' : '' ?>>Seller &amp; Buyer (Construction Company / Supplier)</option>
+          <option value="buyer" <?= $old['role'] === 'buyer' ? 'selected' : '' ?>>Buyer (Buy Surplus Materials)</option>
+          <option value="seller" <?= $old['role'] === 'seller' ? 'selected' : '' ?>>Seller (Sell Surplus Materials)</option>
+          <option value="both" <?= $old['role'] === 'both' ? 'selected' : '' ?>>Seller &amp; Buyer (Buy &amp; Sell Materials)</option>
           <option value="driver" <?= $old['role'] === 'driver' ? 'selected' : '' ?>>Transport Driver (Vehicle Owner / Carrier)</option>
         </select>
       </div>
