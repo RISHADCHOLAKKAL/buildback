@@ -105,6 +105,32 @@ if ($action === 'change_driver') {
     ]);
 }
 
+if ($action === 'send_booking_message') {
+    $msg = trim($_POST['message'] ?? '');
+    if ($msg === '') {
+        json_response(['success' => false, 'message' => 'Message cannot be empty.'], 400);
+    }
+    if (!$isRequester && !$isAssignedDriver && !$isTxBuyer && !$isLinkedParty) {
+        json_response(['success' => false, 'message' => 'Unauthorized to message on this booking.'], 403);
+    }
+
+    $senderRole = $isAssignedDriver ? 'driver' : 'requester';
+    $pdo->prepare("INSERT INTO transport_offers (booking_id, offered_by, offered_role, fare_amount, message, status) VALUES (?, ?, ?, 0.00, ?, 'rejected')")
+        ->execute([$bookingId, $uid, $senderRole, $msg]);
+
+    $notifyUser = $isAssignedDriver ? (int)$booking['requester_id'] : (int)($booking['driver_user_id'] ?? 0);
+    if ($notifyUser > 0) {
+        create_notification(
+            $notifyUser,
+            'transport_message',
+            'Message on ' . $booking['booking_code'],
+            $user['full_name'] . ': ' . mb_substr($msg, 0, 120),
+            BASE_URL . '/transport/view.php?id=' . $bookingId . '#booking-chat'
+        );
+    }
+    json_response(['success' => true, 'message' => 'Message sent!']);
+}
+
 if ($action === 'send_fare_offer') {
     $fare = (float)($_POST['fare_amount'] ?? 0);
     $msg = trim($_POST['message'] ?? '');

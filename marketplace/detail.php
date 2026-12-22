@@ -17,6 +17,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'buy_n
     require_csrf();
     $buyerId = (int)$buyer['id'];
 
+    if ($buyer['role'] === 'admin') {
+        set_flash('error', 'Administrator accounts cannot place buyer orders.');
+        redirect(BASE_URL . '/marketplace/detail.php?id=' . $id);
+    }
     $mCheck = $pdo->prepare('SELECT * FROM materials WHERE id = ? LIMIT 1');
     $mCheck->execute([$id]);
     $matRow = $mCheck->fetch();
@@ -255,7 +259,12 @@ require_once __DIR__ . '/../includes/header.php';
         </div>
 
         <div style="display:flex;flex-direction:column;gap:10px;">
-          <?php if (!$u || (int)$u['id'] !== (int)$m['seller_id']): ?>
+          <?php if ($u && $u['role'] === 'admin'): ?>
+            <div class="bb-alert bb-alert-info" style="margin:0;font-size:0.86rem;">
+              <span><strong>Admin View:</strong> Administrators cannot buy, sell, or negotiate listings.</span>
+            </div>
+            <a href="<?= BASE_URL ?>/admin/materials.php" class="btn btn-secondary">Moderate in Admin Panel &rarr;</a>
+          <?php elseif (!$u || (int)$u['id'] !== (int)$m['seller_id']): ?>
             <?php if ($m['status'] === 'Available' && (float)$m['available_stock'] > 0): ?>
               <button type="button" class="btn btn-primary btn-lg" onclick="document.getElementById('buyNowDrawer').style.display = document.getElementById('buyNowDrawer').style.display === 'none' ? 'block' : 'none';">
                 Buy Now / Request Order &rarr;

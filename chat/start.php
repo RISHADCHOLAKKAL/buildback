@@ -3,6 +3,10 @@ require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/functions.php';
 
 $user = require_login();
+if ($user['role'] === 'admin') {
+    set_flash('error', 'Administrator accounts cannot start buyer/seller chats.');
+    redirect(BASE_URL . '/admin/dashboard.php');
+}
 $buyerId = (int)$user['id'];
 $materialId = (int)($_GET['material_id'] ?? 0);
 

@@ -220,6 +220,33 @@ require_once __DIR__ . '/../includes/header.php';
       <?php endif; ?>
     </div>
 
+    <!-- Booking Messages (Buyer <-> Driver) -->
+    <?php
+      $chatMsgs = array_filter($fareOffers, fn($fo) => (float)$fo['fare_amount'] == 0.0);
+      $realFareOffers = array_filter($fareOffers, fn($fo) => (float)$fo['fare_amount'] > 0.0);
+    ?>
+    <div class="bb-card bb-card-body" id="booking-chat">
+      <h2 style="margin-top:0;font-size:1.2rem;">Driver &amp; Customer Messages</h2>
+      <div style="display:flex;flex-direction:column;gap:8px;max-height:240px;overflow-y:auto;margin-bottom:14px;padding:10px;background:var(--bb-bg);border-radius:12px;border:1px solid var(--bb-border);">
+        <?php if (empty($chatMsgs)): ?>
+          <span style="font-size:0.84rem;color:var(--bb-muted);">No messages yet. Coordinate pickup time, gate access, or arrival updates here.</span>
+        <?php else: ?>
+          <?php foreach (array_reverse($chatMsgs) as $cm): $mine = ((int)$cm['offered_by'] === $uid); ?>
+            <div style="align-self:<?= $mine ? 'flex-end' : 'flex-start' ?>;max-width:78%;padding:8px 12px;border-radius:12px;background:<?= $mine ? 'var(--bb-green)' : 'var(--bb-surface)' ?>;color:<?= $mine ? '#fff' : 'var(--bb-ink)' ?>;border:1px solid var(--bb-border);font-size:0.86rem;">
+              <div style="font-size:0.72rem;opacity:0.8;margin-bottom:2px;"><?= e($cm['full_name']) ?> (<?= e(ucfirst($cm['offered_role'])) ?>) &bull; <?= time_ago($cm['created_at']) ?></div>
+              <div><?= e($cm['message']) ?></div>
+            </div>
+          <?php endforeach; ?>
+        <?php endif; ?>
+      </div>
+      <?php if ($isRequester || $isAssignedDriver || $isTxBuyer): ?>
+        <form onsubmit="sendBookingMessage(event)" style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input type="text" id="bookingMsgInput" class="form-control" style="flex:1;min-width:200px;" placeholder="Message driver or customer (e.g., Arriving in 15 mins)..." required>
+          <button type="submit" class="btn btn-primary btn-sm">Send Message &rarr;</button>
+        </form>
+      <?php endif; ?>
+    </div>
+
     <!-- Fare Negotiation -->
     <div class="bb-card bb-card-body">
       <h2 style="margin-top:0;font-size:1.2rem;">Transportation Fare Negotiation</h2>
@@ -238,7 +265,7 @@ require_once __DIR__ . '/../includes/header.php';
       <?php endif; ?>
 
       <div style="display:flex;flex-direction:column;gap:10px;">
-        <?php foreach ($fareOffers as $fo): ?>
+        <?php foreach ($realFareOffers as $fo): ?>
           <div style="padding:12px 14px;border:1px solid var(--bb-border);border-radius:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;">
             <div>
               <strong><?= e($fo['full_name']) ?></strong> <span class="badge badge-neutral"><?= e(ucfirst($fo['offered_role'])) ?></span>
@@ -280,6 +307,21 @@ require_once __DIR__ . '/../includes/header.php';
 <script>
 const BOOKING_ID = <?= $id ?>;
 
+async function sendBookingMessage(e) {
+  e.preventDefault();
+  const input = document.getElementById('bookingMsgInput');
+  const fd = new FormData();
+  fd.append('action', 'send_booking_message');
+  fd.append('booking_id', BOOKING_ID);
+  fd.append('message', input.value);
+  fd.append('csrf_token', window.BUILDBACK_CSRF);
+  try {
+    const res = await bbFetch(`${window.BUILDBACK_BASE}/api/transport.php`, { method: 'POST', body: fd });
+    showToast(res.message, 'success');
+    location.reload();
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
 async function submitFareOffer(e) {
   e.preventDefault();
   const fd = new FormData();
@@ -310,17 +352,32 @@ async function acceptFareOffer(offerId) {
 
 async function markDeliveryPaid(e) {
   e.preventDefault();
-  const fd = new FormData();
-  fd.append('action', 'mark_delivery_paid');
-  fd.append('booking_id', BOOKING_ID);
-  fd.append('payment_method', document.getElementById('drvPayMethod').value);
-  fd.append('payment_reference', document.getElementById('drvPayRef').value);
-  fd.append('csrf_token', window.BUILDBACK_CSRF);
-  try {
-    const res = await bbFetch(`${window.BUILDBACK_BASE}/api/transport.php`, { method: 'POST', body: fd });
-    showToast(res.message, 'success');
-    location.reload();
-  } catch (err) { showToast(err.message, 'error'); }
+  const method = document.getElementById('drvPayMethod').value;
+  const refEl = document.getElementById('drvPayRef');
+  const sendNow = async (refVal) => {
+    const fd = new FormData();
+    fd.append('action', 'mark_delivery_paid');
+    fd.append('booking_id', BOOKING_ID);
+    fd.append('payment_method', method);
+    fd.append('payment_reference', refVal);
+    fd.append('csrf_token', window.BUILDBACK_CSRF);
+    try {
+      const res = await bbFetch(`${window.BUILDBACK_BASE}/api/transport.php`, { method: 'POST', body: fd });
+      showToast(res.message, 'success');
+      location.reload();
+    } catch (err) { showToast(err.message, 'error'); }
+  };
+  if (method === 'UPI' && typeof openUpiModal === 'function') {
+    openUpiModal({
+      payee: <?= json_encode($booking['driver_name'] ?? 'BuildBack Driver') ?>,
+      amount: <?= (float)($booking['agreed_fare'] ?? $booking['proposed_fare']) ?>,
+      refCode: <?= json_encode($booking['booking_code']) ?>,
+      defaultUtr: refEl.value,
+      onConfirm: (utr) => sendNow(utr)
+    });
+    return;
+  }
+  sendNow(refEl.value);
 }
 
 async function confirmDeliveryPayment() {

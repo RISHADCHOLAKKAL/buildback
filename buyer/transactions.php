@@ -222,7 +222,7 @@ require_once __DIR__ . '/../includes/header.php';
                   </div>
 
                   <?php if ($isBuyer && $paySt === 'unpaid'): ?>
-                    <form method="post" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                    <form method="post" onsubmit="return handleTxUpiSubmit(event, this, <?= json_encode($tx['seller_name']) ?>, <?= (float)$tx['total_amount'] ?>, <?= json_encode($tx['transaction_code']) ?>);" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                       <?= csrf_field() ?>
                       <input type="hidden" name="action" value="mark_seller_paid">
                       <input type="hidden" name="tx_id" value="<?= (int)$tx['id'] ?>">
@@ -297,5 +297,25 @@ require_once __DIR__ . '/../includes/header.php';
     <?php endif; ?>
   </main>
 </div>
+<script>
+function handleTxUpiSubmit(e, form, payee, amount, refCode) {
+  const methodSel = form.querySelector('select[name="payment_method"]');
+  const refInput = form.querySelector('input[name="payment_reference"]');
+  if (methodSel && methodSel.value === 'UPI' && !form.dataset.upiConfirmed && typeof openUpiModal === 'function') {
+    e.preventDefault();
+    openUpiModal({
+      payee, amount, refCode,
+      defaultUtr: refInput ? refInput.value : '',
+      onConfirm: (utr) => {
+        if (refInput) refInput.value = utr;
+        form.dataset.upiConfirmed = '1';
+        form.submit();
+      }
+    });
+    return false;
+  }
+  return true;
+}
+</script>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
 

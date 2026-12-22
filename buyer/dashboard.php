@@ -3,7 +3,7 @@ require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/ml_helpers.php';
 
-$user = require_role(['buyer', 'seller', 'admin']);
+$user = require_role(['buyer', 'seller']);
 $uid = (int)$user['id'];
 $pdo = db();
 

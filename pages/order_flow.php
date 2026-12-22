@@ -318,7 +318,7 @@ require_once __DIR__ . '/../includes/header.php';
           </div>
 
           <?php if ($isBuyer && $paySt === 'unpaid' && $tx['status'] === 'confirmed'): ?>
-            <form method="post" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;">
+            <form method="post" onsubmit="return handleOrderUpiSubmit(event, this, <?= json_encode($tx['seller_name']) ?>, <?= (float)$tx['total_amount'] ?>, <?= json_encode($tx['transaction_code']) ?>);" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;">
               <?= csrf_field() ?>
               <input type="hidden" name="action" value="mark_paid">
               <div>
@@ -471,17 +471,51 @@ require_once __DIR__ . '/../includes/header.php';
 <script>
 async function payFlowDriver(e, bookingId) {
   e.preventDefault();
-  const fd = new FormData();
-  fd.append('action', 'mark_delivery_paid');
-  fd.append('booking_id', bookingId);
-  fd.append('payment_method', document.getElementById('flowDrvPayMethod').value);
-  fd.append('payment_reference', document.getElementById('flowDrvPayRef').value);
-  fd.append('csrf_token', window.BUILDBACK_CSRF);
-  try {
-    const res = await bbFetch(`${window.BUILDBACK_BASE}/api/transport.php`, { method: 'POST', body: fd });
-    showToast(res.message, 'success');
-    location.reload();
-  } catch (err) { showToast(err.message, 'error'); }
+  const method = document.getElementById('flowDrvPayMethod').value;
+  const refEl = document.getElementById('flowDrvPayRef');
+  const sendNow = async (refVal) => {
+    const fd = new FormData();
+    fd.append('action', 'mark_delivery_paid');
+    fd.append('booking_id', bookingId);
+    fd.append('payment_method', method);
+    fd.append('payment_reference', refVal);
+    fd.append('csrf_token', window.BUILDBACK_CSRF);
+    try {
+      const res = await bbFetch(`${window.BUILDBACK_BASE}/api/transport.php`, { method: 'POST', body: fd });
+      showToast(res.message, 'success');
+      location.reload();
+    } catch (err) { showToast(err.message, 'error'); }
+  };
+  if (method === 'UPI' && typeof openUpiModal === 'function') {
+    openUpiModal({
+      payee: <?= json_encode($booking['driver_name'] ?? 'BuildBack Driver') ?>,
+      amount: <?= (float)(($booking['agreed_fare'] ?? $booking['proposed_fare'] ?? 0)) ?>,
+      refCode: <?= json_encode($booking['booking_code'] ?? 'Transport') ?>,
+      defaultUtr: refEl.value,
+      onConfirm: (utr) => sendNow(utr)
+    });
+    return;
+  }
+  sendNow(refEl.value);
+}
+
+function handleOrderUpiSubmit(e, form, payee, amount, refCode) {
+  const methodSel = form.querySelector('select[name="payment_method"]');
+  const refInput = form.querySelector('input[name="payment_reference"]');
+  if (methodSel && methodSel.value === 'UPI' && !form.dataset.upiConfirmed && typeof openUpiModal === 'function') {
+    e.preventDefault();
+    openUpiModal({
+      payee, amount, refCode,
+      defaultUtr: refInput ? refInput.value : '',
+      onConfirm: (utr) => {
+        if (refInput) refInput.value = utr;
+        form.dataset.upiConfirmed = '1';
+        form.submit();
+      }
+    });
+    return false;
+  }
+  return true;
 }
 
 async function changeFlowDriver(e, bookingId) {

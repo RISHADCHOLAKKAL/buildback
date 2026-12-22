@@ -15,7 +15,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->prepare('UPDATE users SET account_status = ? WHERE id = ?')->execute([$status, $uid]);
         }
         if (in_array($role, ['buyer', 'seller', 'driver', 'admin'], true)) {
-            $pdo->prepare('UPDATE users SET role = ? WHERE id = ?')->execute([$role, $uid]);
+            if ($role === 'admin') {
+                $pdo->prepare('UPDATE users SET role = ?, can_buy = 0, can_sell = 0, seller_verified = 0, driver_verified = 0 WHERE id = ?')->execute([$role, $uid]);
+            } elseif ($role === 'driver') {
+                $pdo->prepare('UPDATE users SET role = ?, can_buy = 0, can_sell = 0, seller_verified = 0 WHERE id = ?')->execute([$role, $uid]);
+            } else {
+                $pdo->prepare('UPDATE users SET role = ? WHERE id = ?')->execute([$role, $uid]);
+            }
         }
         set_flash('success', 'User account updated.');
     }

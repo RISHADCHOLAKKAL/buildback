@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/functions.php';
 
-$user = require_role(['seller', 'admin']);
+$user = require_role(['seller']);
 $uid = (int)$user['id'];
 $pdo = db();
 

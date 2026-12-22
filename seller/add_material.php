@@ -3,7 +3,7 @@ require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/material_specs.php';
 
-$user = require_role(['seller', 'admin']);
+$user = require_role(['seller']);
 $uid = (int)$user['id'];
 $categories = get_active_categories();
 $categorySpecsMap = get_category_spec_definitions();
