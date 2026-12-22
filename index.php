@@ -231,7 +231,7 @@ require_once __DIR__ . '/includes/header.php';
     <div class="bb-grid bb-grid-2" style="gap:12px;">
       <details class="bb-card bb-card-body bb-faq-item">
         <summary>How do I buy surplus materials safely?</summary>
-        <p style="margin:10px 0 0;font-size:0.88rem;color:var(--bb-muted);">Browse listings, check AI quality &amp; price estimates, negotiate via chat, and follow the 4-Step Order Flow (Order &rarr; Payment &rarr; Transport &rarr; Review) to keep everything tracked with a printable receipt.</p>
+        <p style="margin:10px 0 0;font-size:0.88rem;color:var(--bb-muted);">Browse listings, check AI quality &amp; price estimates, negotiate via chat, and follow the Order &amp; Delivery Tracker (Order &rarr; Payment &rarr; Transport &rarr; Review) to keep everything tracked with a downloadable PDF receipt.</p>
       </details>
       <details class="bb-card bb-card-body bb-faq-item">
         <summary>Can one account both buy and sell?</summary>
@@ -243,7 +243,7 @@ require_once __DIR__ . '/includes/header.php';
       </details>
       <details class="bb-card bb-card-body bb-faq-item">
         <summary>Can I change my driver after booking?</summary>
-        <p style="margin:10px 0 0;font-size:0.88rem;color:var(--bb-muted);">Yes. Both Buyer and Seller can switch drivers (or reopen to any available driver) from the 4-Step Order Flow or booking page before fare payment is finalized.</p>
+        <p style="margin:10px 0 0;font-size:0.88rem;color:var(--bb-muted);">Yes. Both Buyer and Seller can switch drivers (or reopen to any available driver) from the Order &amp; Delivery Tracker or booking page before fare payment is finalized.</p>
       </details>
     </div>
   </section>

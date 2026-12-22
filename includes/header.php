@@ -46,16 +46,6 @@ $flashes = get_flashes();
 <body>
 <header class="bb-navbar-wrap">
   <div class="bb-container bb-navbar">
-    <a href="<?= BASE_URL ?>/index.php" class="bb-brand" aria-label="BuildBack Home">
-      <span class="bb-brand-cube" aria-hidden="true">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 2L2 7l10 5 10-5-10-5z"/>
-          <path d="M2 17l10 5 10-5"/>
-          <path d="M2 12l10 5 10-5"/>
-        </svg>
-      </span>
-      <span class="font-display">BuildBack</span>
-    </a>
     <nav class="bb-nav-links" id="mainNav">
       <a href="<?= BASE_URL ?>/index.php" class="bb-nav-link <?= $activeNav === 'home' ? 'active' : '' ?>">Home</a>
       <?php if (!$currentUser || !in_array($currentUser['role'], ['driver', 'admin'], true)): ?>
@@ -76,7 +66,7 @@ $flashes = get_flashes();
         <svg id="themeIconMoon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       </button>
       <?php if ($currentUser): ?>
-        <?php if (!in_array($currentUser['role'], ['driver', 'admin'], true)): ?>
+        <?php if ($currentUser['role'] !== 'admin'): ?>
           <a href="<?= BASE_URL ?>/chat/inbox.php" class="btn-icon-circle" title="Messages">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
             <?php if ($unreadMsgs > 0): ?><span class="icon-badge-count" id="navMsgBadge"><?= $unreadMsgs ?></span><?php endif; ?>

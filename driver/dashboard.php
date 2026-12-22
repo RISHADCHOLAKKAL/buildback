@@ -38,7 +38,11 @@ $driverReviews = $revStmt->fetchAll();
 $recentJobs = [];
 if ($driverId) {
     $jStmt = $pdo->prepare(
-        "SELECT tb.*, u.full_name AS requester_name, u.phone AS requester_phone
+        "SELECT tb.*, u.full_name AS requester_name, u.phone AS requester_phone,
+                (SELECT COUNT(*) FROM conversations c
+                 INNER JOIN messages m ON m.conversation_id = c.id
+                 WHERE c.conversation_type = 'transport' AND c.booking_id = tb.id
+                   AND c.seller_id = {$uid} AND m.sender_id != {$uid} AND m.is_read = 0) AS unread_msgs
          FROM transport_bookings tb
          INNER JOIN users u ON u.id = tb.requester_id
          WHERE tb.driver_id = ? OR (tb.driver_id IS NULL AND tb.status = 'Requested')
@@ -144,6 +148,11 @@ require_once __DIR__ . '/../includes/header.php';
                   <div style="font-weight:700;color:var(--bb-green-text);"><?= format_currency($job['agreed_fare'] ?? $job['proposed_fare']) ?></div>
                   <div style="font-size:0.74rem;color:var(--bb-muted);"><?= $job['agreed_fare'] ? 'Agreed Fare' : 'Proposed Fare' ?></div>
                 </div>
+                <?php if ((int)$job['requester_id'] !== $uid): ?>
+                  <a href="<?= BASE_URL ?>/chat/start.php?booking_id=<?= (int)$job['id'] ?>" class="btn btn-secondary btn-sm">
+                    Message<?= (int)($job['unread_msgs'] ?? 0) > 0 ? ' (' . (int)$job['unread_msgs'] . ')' : '' ?>
+                  </a>
+                <?php endif; ?>
                 <a href="<?= BASE_URL ?>/transport/view.php?id=<?= (int)$job['id'] ?>" class="btn btn-primary btn-sm">Manage / Negotiate</a>
               </div>
             </div>

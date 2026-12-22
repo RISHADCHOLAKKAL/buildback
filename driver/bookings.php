@@ -51,7 +51,11 @@ if ($minFare !== null && $minFare > 0) {
 }
 
 $bListStmt = $pdo->prepare(
-    "SELECT tb.*, u.full_name AS requester_name
+    "SELECT tb.*, u.full_name AS requester_name,
+            (SELECT COUNT(*) FROM conversations c
+             INNER JOIN messages m ON m.conversation_id = c.id
+             WHERE c.conversation_type = 'transport' AND c.booking_id = tb.id
+               AND c.seller_id = {$uid} AND m.sender_id != {$uid} AND m.is_read = 0) AS unread_msgs
      FROM transport_bookings tb
      INNER JOIN users u ON u.id = tb.requester_id
      WHERE (tb.driver_id = {$driverId} OR (tb.driver_id IS NULL AND tb.status = 'Requested')) {$whereExtra}
@@ -146,8 +150,17 @@ require_once __DIR__ . '/../includes/header.php';
                         <?= csrf_field() ?>
                         <input type="hidden" name="action" value="confirm_payment">
                         <input type="hidden" name="booking_id" value="<?= (int)$b['id'] ?>">
-                        <button type="submit" class="btn btn-primary btn-sm">Confirm Paid</button>
+                        <label class="bb-confirm-switch" style="padding:5px 11px 5px 7px;font-size:0.78rem;">
+                          <input type="checkbox" onchange="if(this.checked) this.form.submit();">
+                          <span class="bb-switch-track"></span>
+                          <span>Confirm Cash</span>
+                        </label>
                       </form>
+                    <?php endif; ?>
+                    <?php if ((int)$b['requester_id'] !== $uid && ((int)$b['driver_id'] === $driverId || (empty($b['driver_id']) && $b['status'] === 'Requested'))): ?>
+                      <a href="<?= BASE_URL ?>/chat/start.php?booking_id=<?= (int)$b['id'] ?>" class="btn btn-terracotta btn-sm">
+                        Message<?= (int)($b['unread_msgs'] ?? 0) > 0 ? ' (' . (int)$b['unread_msgs'] . ')' : '' ?>
+                      </a>
                     <?php endif; ?>
                     <a href="<?= BASE_URL ?>/transport/view.php?id=<?= (int)$b['id'] ?>" class="btn btn-secondary btn-sm">Open</a>
                   </div>
@@ -160,4 +173,15 @@ require_once __DIR__ . '/../includes/header.php';
     <?php endif; ?>
   </main>
 </div>
+<script>
+const DRV_PAY_SIG = <?= json_encode(user_payment_state_signature($uid)) ?>;
+setInterval(async () => {
+  try {
+    const res = await bbFetch(`${window.BUILDBACK_BASE}/api/payment_status.php?scope=user`);
+    if (res.signature && res.signature !== DRV_PAY_SIG) {
+      location.reload();
+    }
+  } catch (_) {}
+}, 3500);
+</script>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

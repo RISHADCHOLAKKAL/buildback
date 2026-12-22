@@ -37,15 +37,19 @@ $recentlyViewed = $recentStmt->fetchAll();
 
 // Recent orders & payment status snapshot
 $myOrdersStmt = $pdo->prepare(
-    "SELECT t.id, t.transaction_code, t.total_amount, t.status, t.payment_status, t.payment_method, m.title AS material_title,
-            (SELECT tb.status FROM transport_bookings tb WHERE tb.transaction_id = t.id ORDER BY FIELD(tb.status,'Delivered','On the Way','Accepted','Requested','Cancelled'), tb.id DESC LIMIT 1) AS transport_status
+    "SELECT t.id, t.transaction_code, t.total_amount, t.status, t.buyer_confirmed, t.seller_confirmed,
+            t.payment_status, t.payment_method, t.created_at, t.seller_id,
+            m.title AS material_title, s.full_name AS seller_name,
+            (SELECT tb.status FROM transport_bookings tb WHERE tb.transaction_id = t.id ORDER BY FIELD(tb.status,'Delivered','On the Way','Accepted','Requested','Cancelled'), tb.id DESC LIMIT 1) AS transport_status,
+            (SELECT COUNT(*) FROM reviews r WHERE r.transaction_id = t.id AND r.reviewer_id = ? AND r.review_type = 'seller') AS already_rated
      FROM transactions t
      INNER JOIN materials m ON m.id = t.material_id
+     INNER JOIN users s ON s.id = t.seller_id
      WHERE t.buyer_id = ?
-     ORDER BY t.created_at DESC
-     LIMIT 5"
+     ORDER BY t.created_at DESC, t.id DESC
+     LIMIT 6"
 );
-$myOrdersStmt->execute([$uid]);
+$myOrdersStmt->execute([$uid, $uid]);
 $myOrders = $myOrdersStmt->fetchAll();
 
 // Dashboard recent activity
@@ -83,6 +87,64 @@ require_once __DIR__ . '/../includes/header.php';
       <div class="kpi-card"><div class="kpi-label">Material Deals</div><div class="kpi-value" style="color:var(--bb-green-text);"><?= $txCount ?></div></div>
       <div class="kpi-card"><div class="kpi-label">Transport Bookings</div><div class="kpi-value"><?= $bookingCount ?></div></div>
     </div>
+
+    <!-- Active Orders & Payment Status Snapshot -->
+    <?php if (!empty($myOrders)): ?>
+    <section class="bb-card bb-card-body">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+        <div>
+          <span class="eyebrow">Orders &amp; Payments</span>
+          <h2 style="margin:4px 0 0;font-size:1.25rem;">Recent Orders &amp; Delivery Status</h2>
+        </div>
+        <a href="<?= BASE_URL ?>/buyer/transactions.php" class="btn btn-secondary btn-sm">All Deals &rarr;</a>
+      </div>
+      <div class="bb-table-wrap">
+        <table class="bb-table">
+          <thead><tr><th>Order</th><th>Material &amp; Seller</th><th>Amount</th><th>Order Status</th><th>Payment</th><th>Transport</th><th>Action</th></tr></thead>
+          <tbody>
+            <?php foreach ($myOrders as $ord): ?>
+              <?php
+                $oPaySt = $ord['payment_status'] ?? 'unpaid';
+                $needsBuyerConfirm = ($ord['status'] === 'pending_confirmation' && empty($ord['buyer_confirmed']));
+              ?>
+              <tr>
+                <td>
+                  <strong><?= e($ord['transaction_code']) ?></strong>
+                  <div style="font-size:0.74rem;color:var(--bb-muted);"><?= time_ago($ord['created_at']) ?></div>
+                </td>
+                <td>
+                  <div style="font-weight:600;"><?= e($ord['material_title']) ?></div>
+                  <div style="font-size:0.76rem;color:var(--bb-muted);">Seller: <?= e($ord['seller_name']) ?></div>
+                </td>
+                <td><strong><?= format_currency($ord['total_amount']) ?></strong></td>
+                <td><span class="badge <?= status_badge_class($ord['status']) ?>"><?= e(ucwords(str_replace('_', ' ', $ord['status']))) ?></span></td>
+                <td>
+                  <span class="badge <?= status_badge_class($oPaySt) ?>"><?= e(ucwords(str_replace('_', ' ', $oPaySt))) ?></span>
+                  <?php if (!empty($ord['payment_method']) && $oPaySt !== 'unpaid'): ?>
+                    <div style="font-size:0.74rem;color:var(--bb-muted);"><?= e($ord['payment_method']) ?></div>
+                  <?php endif; ?>
+                </td>
+                <td><span class="badge <?= $ord['transport_status'] ? status_badge_class($ord['transport_status']) : 'badge-neutral' ?>"><?= e($ord['transport_status'] ?: 'Not Booked') ?></span></td>
+                <td>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <?php if ($needsBuyerConfirm): ?>
+                      <a href="<?= BASE_URL ?>/pages/order_flow.php?tx_id=<?= (int)$ord['id'] ?>" class="btn btn-terracotta btn-sm">Confirm Order &rarr;</a>
+                    <?php elseif ($ord['status'] === 'confirmed' && $oPaySt === 'unpaid'): ?>
+                      <a href="<?= BASE_URL ?>/pages/payment.php?tx_id=<?= (int)$ord['id'] ?>" class="btn btn-primary btn-sm">Pay Now &rarr;</a>
+                    <?php elseif (in_array($ord['status'], ['confirmed', 'completed'], true) && $oPaySt === 'paid' && empty($ord['already_rated'])): ?>
+                      <a href="<?= BASE_URL ?>/pages/reviews.php?seller_id=<?= (int)$ord['seller_id'] ?>" class="btn btn-terracotta btn-sm">Rate Seller &#9733;</a>
+                    <?php endif; ?>
+                    <a href="<?= BASE_URL ?>/pages/order_flow.php?tx_id=<?= (int)$ord['id'] ?>" class="btn btn-secondary btn-sm">Track Order</a>
+                    <a href="<?= BASE_URL ?>/pages/receipt.php?tx_id=<?= (int)$ord['id'] ?>&amp;download=pdf" class="btn btn-secondary btn-sm">PDF &darr;</a>
+                  </div>
+                </td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <?php endif; ?>
 
     <!-- Newly Listed Materials -->
     <?php if (!empty($latestListings)): ?>
@@ -131,41 +193,6 @@ require_once __DIR__ . '/../includes/header.php';
     </section>
     <?php endif; ?>
 
-    <!-- Active Orders & Payment Status Snapshot -->
-    <?php if (!empty($myOrders)): ?>
-    <section class="bb-card bb-card-body">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
-        <div>
-          <span class="eyebrow">Orders &amp; Payments</span>
-          <h2 style="margin:4px 0 0;font-size:1.25rem;">Recent Orders &amp; Delivery Status</h2>
-        </div>
-        <a href="<?= BASE_URL ?>/buyer/transactions.php" class="btn btn-secondary btn-sm">All Deals &rarr;</a>
-      </div>
-      <div class="bb-table-wrap">
-        <table class="bb-table">
-          <thead><tr><th>Order</th><th>Material</th><th>Amount</th><th>Payment</th><th>Transport</th><th>Action</th></tr></thead>
-          <tbody>
-            <?php foreach ($myOrders as $ord): ?>
-              <tr>
-                <td><strong><?= e($ord['transaction_code']) ?></strong></td>
-                <td><?= e($ord['material_title']) ?></td>
-                <td><strong><?= format_currency($ord['total_amount']) ?></strong></td>
-                <td><span class="badge <?= status_badge_class($ord['payment_status'] ?? 'unpaid') ?>"><?= e(ucwords(str_replace('_', ' ', $ord['payment_status'] ?? 'unpaid'))) ?></span></td>
-                <td><span class="badge <?= $ord['transport_status'] ? status_badge_class($ord['transport_status']) : 'badge-neutral' ?>"><?= e($ord['transport_status'] ?: 'Not Booked') ?></span></td>
-                <td>
-                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                    <a href="<?= BASE_URL ?>/pages/order_flow.php?tx_id=<?= (int)$ord['id'] ?>" class="btn btn-primary btn-sm">4-Step Flow</a>
-                    <a href="<?= BASE_URL ?>/pages/receipt.php?tx_id=<?= (int)$ord['id'] ?>" target="_blank" class="btn btn-secondary btn-sm">Receipt</a>
-                  </div>
-                </td>
-              </tr>
-            <?php endforeach; ?>
-          </tbody>
-        </table>
-      </div>
-    </section>
-    <?php endif; ?>
-
     <!-- Recent Activity -->
     <section class="bb-card bb-card-body">
       <h3 style="margin-top:0;font-size:1.1rem;">Recent Dashboard Activity</h3>
@@ -195,5 +222,16 @@ require_once __DIR__ . '/../includes/header.php';
     </section>
   </main>
 </div>
+<script>
+const BUYER_PAY_SIG = <?= json_encode(user_payment_state_signature($uid)) ?>;
+setInterval(async () => {
+  try {
+    const res = await bbFetch(`${window.BUILDBACK_BASE}/api/payment_status.php?scope=user`);
+    if (res.signature && res.signature !== BUYER_PAY_SIG) {
+      location.reload();
+    }
+  } catch (_) {}
+}, 3000);
+</script>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
 

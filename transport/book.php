@@ -69,10 +69,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $pdo->prepare("INSERT INTO transport_offers (booking_id, offered_by, offered_role, fare_amount, message) VALUES (?, ?, 'requester', ?, 'Initial proposed transport fare')")
         ->execute([$bookingId, $uid, $fare]);
+    $initialOfferId = (int)$pdo->lastInsertId();
 
     if ($driverId) {
         $drvUserId = (int)$pdo->query("SELECT user_id FROM drivers WHERE id = {$driverId}")->fetchColumn();
         if ($drvUserId) {
+            $summaryData = build_booking_chat_summary($bookingId);
+            if ($summaryData) {
+                post_transport_chat_event($bookingId, $uid, $drvUserId, $uid, 'system', $summaryData['summary_text'], null, false);
+            }
+            post_transport_chat_event(
+                $bookingId,
+                $uid,
+                $drvUserId,
+                $uid,
+                'offer',
+                'Proposed Transport Fare: ' . format_currency($fare) . ' — Initial proposed transport fare',
+                $initialOfferId,
+                false
+            );
             create_notification($drvUserId, 'transport_request', 'New Transport Booking Request', $user['full_name'] . ' requested transport (' . $code . ') for ' . format_currency($fare), BASE_URL . '/transport/view.php?id=' . $bookingId);
         }
     }
@@ -84,7 +99,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $drivers = $pdo->query("SELECT d.id, d.vehicle_type, d.vehicle_capacity, d.base_rate, d.availability_status, u.full_name, u.city FROM drivers d INNER JOIN users u ON u.id = d.user_id ORDER BY d.availability_status='Available' DESC")->fetchAll();
 
 $myBookings = $pdo->prepare(
-    "SELECT tb.*, u.full_name AS driver_name, d.vehicle_type
+    "SELECT tb.*, u.full_name AS driver_name, d.vehicle_type,
+            (SELECT COUNT(*) FROM conversations c
+             INNER JOIN messages m ON m.conversation_id = c.id
+             WHERE c.conversation_type = 'transport' AND c.booking_id = tb.id
+               AND c.buyer_id = {$uid} AND m.sender_id != {$uid} AND m.is_read = 0) AS unread_msgs
      FROM transport_bookings tb
      LEFT JOIN drivers d ON d.id = tb.driver_id
      LEFT JOIN users u ON u.id = d.user_id
@@ -207,7 +226,16 @@ require_once __DIR__ . '/../includes/header.php';
                   <td><?= e($b['driver_name'] ? ($b['driver_name'] . ' (' . $b['vehicle_type'] . ')') : 'Open Request') ?></td>
                   <td><strong><?= format_currency($b['agreed_fare'] ?? $b['proposed_fare']) ?></strong></td>
                   <td><span class="badge <?= status_badge_class($b['status']) ?>"><?= e($b['status']) ?></span></td>
-                  <td><a href="<?= BASE_URL ?>/transport/view.php?id=<?= (int)$b['id'] ?>" class="btn btn-secondary btn-sm">Track &amp; Negotiate</a></td>
+                  <td>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                      <?php if (!empty($b['driver_id'])): ?>
+                        <a href="<?= BASE_URL ?>/chat/start.php?booking_id=<?= (int)$b['id'] ?>" class="btn btn-primary btn-sm">
+                          Message Driver<?= (int)($b['unread_msgs'] ?? 0) > 0 ? ' (' . (int)$b['unread_msgs'] . ')' : '' ?>
+                        </a>
+                      <?php endif; ?>
+                      <a href="<?= BASE_URL ?>/transport/view.php?id=<?= (int)$b['id'] ?>" class="btn btn-secondary btn-sm">Track &amp; Negotiate</a>
+                    </div>
+                  </td>
                 </tr>
               <?php endforeach; ?>
             </tbody>

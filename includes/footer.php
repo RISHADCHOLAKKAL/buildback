@@ -12,10 +12,6 @@ $includeChartJs = $includeChartJs ?? false;
 <footer class="bb-footer">
   <div class="bb-container" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:28px;">
     <div>
-      <div class="bb-brand" style="margin-bottom:10px;">
-        <span class="bb-brand-cube" aria-hidden="true"></span>
-        <span>BuildBack</span>
-      </div>
       <p style="margin:0;max-width:290px;">AI-powered construction material reuse &amp; resale platform connecting builders, contractors, drivers, and eco-conscious buyers.</p>
     </div>
     <div>
@@ -45,7 +41,7 @@ $includeChartJs = $includeChartJs ?? false;
     </div>
   </div>
   <div class="bb-container" style="margin-top:28px;padding-top:18px;border-top:1px solid var(--bb-border);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
-    <span>&copy; <?= date('Y') ?> BuildBack. Reuse. Rebuild. Save.</span>
+    <span>&copy; <?= date('Y') ?> Reuse. Rebuild. Save.</span>
     <span>Safety Reminder: Always verify material specs and inspect physical batches before payment.</span>
   </div>
 </footer>

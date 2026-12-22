@@ -20,9 +20,13 @@ if (!$conv) {
     json_response(['success' => false, 'message' => 'Conversation not found.'], 404);
 }
 
-// Auto-expire overdue offers in this conversation
-$pdo->prepare("UPDATE offers SET status = 'expired' WHERE conversation_id = ? AND status IN ('pending','countered') AND expires_at <= NOW()")
-    ->execute([$convId]);
+$isTransportConv = (($conv['conversation_type'] ?? 'material') === 'transport');
+
+// Auto-expire overdue material offers in this conversation
+if (!$isTransportConv) {
+    $pdo->prepare("UPDATE offers SET status = 'expired' WHERE conversation_id = ? AND status IN ('pending','countered') AND expires_at <= NOW()")
+        ->execute([$convId]);
+}
 
 if ($action === 'poll') {
     $afterId = (int)($_GET['after_id'] ?? 0);
@@ -31,27 +35,53 @@ if ($action === 'poll') {
     $pdo->prepare('UPDATE messages SET is_read = 1 WHERE conversation_id = ? AND sender_id != ? AND is_read = 0')
         ->execute([$convId, $uid]);
 
-    $msgStmt = $pdo->prepare(
-        "SELECT m.*, u.full_name AS sender_name,
-                o.quantity AS offer_quantity, o.unit_price AS offer_unit_price,
-                o.total_price AS offer_total_price, o.notes AS offer_notes,
-                o.status AS offer_status, o.expires_at AS offer_expires_at, o.offered_by AS offer_by
-         FROM messages m
-         INNER JOIN users u ON u.id = m.sender_id
-         LEFT JOIN offers o ON o.id = m.offer_id
-         WHERE m.conversation_id = ? AND m.id > ?
-         ORDER BY m.id ASC"
-    );
-    $msgStmt->execute([$convId, $afterId]);
-    $messages = $msgStmt->fetchAll();
+    if ($isTransportConv) {
+        $msgStmt = $pdo->prepare(
+            "SELECT m.*, u.full_name AS sender_name,
+                    NULL AS offer_quantity, NULL AS offer_unit_price,
+                    tof.fare_amount AS offer_total_price, tof.message AS offer_notes,
+                    tof.status AS offer_status, NULL AS offer_expires_at,
+                    tof.offered_by AS offer_by, tof.offered_role AS offered_role
+             FROM messages m
+             INNER JOIN users u ON u.id = m.sender_id
+             LEFT JOIN transport_offers tof ON tof.id = m.offer_id
+             WHERE m.conversation_id = ? AND m.id > ?
+             ORDER BY m.id ASC"
+        );
+        $msgStmt->execute([$convId, $afterId]);
+        $messages = $msgStmt->fetchAll();
 
-    // Also fetch current active/latest offers so statuses stay live
-    $offersStmt = $pdo->prepare('SELECT * FROM offers WHERE conversation_id = ? ORDER BY id DESC LIMIT 50');
-    $offersStmt->execute([$convId]);
-    $offers = $offersStmt->fetchAll();
+        $offers = [];
+        if (!empty($conv['booking_id'])) {
+            $offersStmt = $pdo->prepare('SELECT * FROM transport_offers WHERE booking_id = ? AND fare_amount > 0 ORDER BY id DESC LIMIT 50');
+            $offersStmt->execute([(int)$conv['booking_id']]);
+            $offers = $offersStmt->fetchAll();
+        }
+    } else {
+        $msgStmt = $pdo->prepare(
+            "SELECT m.*, u.full_name AS sender_name,
+                    o.quantity AS offer_quantity, o.unit_price AS offer_unit_price,
+                    o.total_price AS offer_total_price, o.notes AS offer_notes,
+                    o.status AS offer_status, o.expires_at AS offer_expires_at, o.offered_by AS offer_by
+             FROM messages m
+             INNER JOIN users u ON u.id = m.sender_id
+             LEFT JOIN offers o ON o.id = m.offer_id
+             WHERE m.conversation_id = ? AND m.id > ?
+             ORDER BY m.id ASC"
+        );
+        $msgStmt->execute([$convId, $afterId]);
+        $messages = $msgStmt->fetchAll();
+
+        // Also fetch current active/latest offers so statuses stay live
+        $offersStmt = $pdo->prepare('SELECT * FROM offers WHERE conversation_id = ? ORDER BY id DESC LIMIT 50');
+        $offersStmt->execute([$convId]);
+        $offers = $offersStmt->fetchAll();
+    }
 
     json_response([
         'success' => true,
+        'conversation_type' => $isTransportConv ? 'transport' : 'material',
+        'booking_id' => $conv['booking_id'] ? (int)$conv['booking_id'] : null,
         'messages' => $messages,
         'offers' => $offers,
         'current_user_id' => $uid,

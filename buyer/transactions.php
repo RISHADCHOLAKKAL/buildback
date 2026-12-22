@@ -54,16 +54,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $method = $_POST['payment_method'] ?? 'Cash';
             if (!in_array($method, ['Cash', 'UPI', 'Bank Transfer'], true)) $method = 'Cash';
             $ref = trim($_POST['payment_reference'] ?? '');
-            $pdo->prepare("UPDATE transactions SET payment_method = ?, payment_status = 'marked_paid', payment_reference = ? WHERE id = ?")
-                ->execute([$method, $ref ?: null, $txId]);
-            create_notification(
-                (int)$tx['seller_id'],
-                'payment_marked',
-                'Buyer Marked Payment Sent',
-                'Buyer marked ' . format_currency($tx['total_amount']) . ' as paid via ' . $method . ' for ' . $tx['transaction_code'] . '. Please confirm receipt.',
-                BASE_URL . '/buyer/transactions.php'
-            );
-            set_flash('success', 'Payment marked as paid via ' . $method . '. Waiting for seller confirmation.');
+            if ($method === 'Cash') {
+                $pdo->prepare("UPDATE transactions SET payment_method = ?, payment_status = 'marked_paid', payment_reference = ? WHERE id = ?")
+                    ->execute([$method, $ref ?: null, $txId]);
+                create_notification(
+                    (int)$tx['seller_id'],
+                    'payment_marked',
+                    'Cash Payment Marked by Buyer',
+                    'Buyer marked ' . format_currency($tx['total_amount']) . ' as paid in Cash for ' . $tx['transaction_code'] . '. Confirm receipt with the switch.',
+                    BASE_URL . '/buyer/transactions.php'
+                );
+                set_flash('success', 'Cash payment recorded. Waiting for seller confirmation.');
+            } else {
+                $pdo->prepare("UPDATE transactions SET payment_method = ?, payment_status = 'paid', payment_reference = ?, paid_at = NOW() WHERE id = ?")
+                    ->execute([$method, $ref ?: null, $txId]);
+                create_notification(
+                    (int)$tx['seller_id'],
+                    'payment_confirmed',
+                    'Payment Received (' . $method . ')',
+                    'Buyer paid ' . format_currency($tx['total_amount']) . ' via ' . $method . ' for ' . $tx['transaction_code'] . '. Automatically marked Paid.',
+                    BASE_URL . '/buyer/transactions.php'
+                );
+                set_flash('success', 'Paid via ' . $method . '! Automatically marked Paid for both you and the seller.');
+            }
         } elseif ($action === 'confirm_seller_payment' && (int)$tx['seller_id'] === $uid && $tx['status'] === 'confirmed' && $tx['payment_status'] !== 'paid') {
             $pdo->prepare("UPDATE transactions SET payment_status = 'paid', paid_at = NOW() WHERE id = ?")->execute([$txId]);
             create_notification(
@@ -222,26 +235,28 @@ require_once __DIR__ . '/../includes/header.php';
                   </div>
 
                   <?php if ($isBuyer && $paySt === 'unpaid'): ?>
-                    <form method="post" onsubmit="return handleTxUpiSubmit(event, this, <?= json_encode($tx['seller_name']) ?>, <?= (float)$tx['total_amount'] ?>, <?= json_encode($tx['transaction_code']) ?>);" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                      <?= csrf_field() ?>
-                      <input type="hidden" name="action" value="mark_seller_paid">
+                    <form method="get" action="<?= BASE_URL ?>/pages/payment.php" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                       <input type="hidden" name="tx_id" value="<?= (int)$tx['id'] ?>">
-                      <select name="payment_method" class="form-select" style="width:auto;padding:6px 10px;">
-                        <option value="Cash">Cash</option>
-                        <option value="UPI">UPI</option>
+                      <input type="hidden" name="return" value="transactions">
+                      <select name="method" class="form-select" style="width:auto;padding:6px 10px;">
+                        <option value="UPI">UPI (Instant)</option>
                         <option value="Bank Transfer">Bank Transfer</option>
+                        <option value="Cash">Cash</option>
                       </select>
-                      <input type="text" name="payment_reference" class="form-control" style="width:170px;padding:6px 10px;" placeholder="Ref / Cash note (opt)">
-                      <button type="submit" class="btn btn-primary btn-sm">Pay Seller (Mark Paid)</button>
+                      <button type="submit" class="btn btn-primary btn-sm">Proceed to Payment &rarr;</button>
                     </form>
                   <?php elseif ($isBuyer && $paySt === 'marked_paid'): ?>
-                    <span class="badge badge-sand">Waiting for seller confirmation</span>
+                    <span class="badge badge-sand">Waiting for seller confirmation switch</span>
                   <?php elseif (!$isBuyer && $paySt !== 'paid'): ?>
                     <form method="post">
                       <?= csrf_field() ?>
                       <input type="hidden" name="action" value="confirm_seller_payment">
                       <input type="hidden" name="tx_id" value="<?= (int)$tx['id'] ?>">
-                      <button type="submit" class="btn btn-primary btn-sm">Confirm Payment Received</button>
+                      <label class="bb-confirm-switch">
+                        <input type="checkbox" onchange="if(this.checked) this.form.submit();">
+                        <span class="bb-switch-track"></span>
+                        <span>Confirm Cash Received</span>
+                      </label>
                     </form>
                   <?php elseif ($paySt === 'paid'): ?>
                     <span class="badge badge-green">Payment Verified &#10003;</span>
@@ -251,8 +266,8 @@ require_once __DIR__ . '/../includes/header.php';
             <?php endif; ?>
 
             <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
-              <a href="<?= BASE_URL ?>/pages/order_flow.php?tx_id=<?= (int)$tx['id'] ?>" class="btn btn-primary btn-sm">Open 4-Step Flow &rarr;</a>
-              <a href="<?= BASE_URL ?>/pages/receipt.php?tx_id=<?= (int)$tx['id'] ?>" target="_blank" class="btn btn-secondary btn-sm">Receipt &nearr;</a>
+              <a href="<?= BASE_URL ?>/pages/order_flow.php?tx_id=<?= (int)$tx['id'] ?>" class="btn btn-primary btn-sm">Manage Order &rarr;</a>
+              <a href="<?= BASE_URL ?>/pages/receipt.php?tx_id=<?= (int)$tx['id'] ?>&amp;download=pdf" class="btn btn-secondary btn-sm">Download PDF &darr;</a>
               <?php if (in_array($tx['status'], ['confirmed', 'completed'], true)): ?>
                 <a href="<?= BASE_URL ?>/transport/book.php?material_id=<?= (int)$tx['material_id'] ?>&transaction_id=<?= (int)$tx['id'] ?>" class="btn btn-secondary btn-sm">Book Transport</a>
               <?php endif; ?>
@@ -275,20 +290,14 @@ require_once __DIR__ . '/../includes/header.php';
             </div>
 
             <?php if ($isBuyer && in_array($tx['status'], ['confirmed', 'completed'], true) && !$tx['already_rated']): ?>
-              <form method="post" style="margin-top:14px;padding:12px;background:var(--bb-sand-light);border-radius:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+              <form method="post" style="margin-top:14px;padding:14px;background:var(--bb-sand-light);border-radius:12px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="rate_seller">
                 <input type="hidden" name="tx_id" value="<?= (int)$tx['id'] ?>">
                 <strong style="font-size:0.86rem;">Rate Seller:</strong>
-                <select name="rating" class="form-select" style="width:auto;padding:6px 10px;">
-                  <option value="5">5 ★ Excellent</option>
-                  <option value="4">4 ★ Good</option>
-                  <option value="3">3 ★ Average</option>
-                  <option value="2">2 ★ Poor</option>
-                  <option value="1">1 ★ Bad</option>
-                </select>
+                <?= render_star_picker('tx_' . (int)$tx['id'], 5) ?>
                 <input type="text" name="comment" class="form-control" style="flex:1;min-width:200px;" placeholder="Share your experience with this seller...">
-                <button type="submit" class="btn btn-terracotta btn-sm">Submit Rating</button>
+                <button type="submit" class="btn btn-terracotta btn-sm">Submit Review</button>
               </form>
             <?php endif; ?>
           </div>
@@ -301,10 +310,11 @@ require_once __DIR__ . '/../includes/header.php';
 function handleTxUpiSubmit(e, form, payee, amount, refCode) {
   const methodSel = form.querySelector('select[name="payment_method"]');
   const refInput = form.querySelector('input[name="payment_reference"]');
-  if (methodSel && methodSel.value === 'UPI' && !form.dataset.upiConfirmed && typeof openUpiModal === 'function') {
+  const method = methodSel ? methodSel.value : 'Cash';
+  if (method !== 'Cash' && !form.dataset.upiConfirmed && typeof openPaymentModal === 'function') {
     e.preventDefault();
-    openUpiModal({
-      payee, amount, refCode,
+    openPaymentModal({
+      method, payee, amount, refCode,
       defaultUtr: refInput ? refInput.value : '',
       onConfirm: (utr) => {
         if (refInput) refInput.value = utr;
@@ -316,6 +326,19 @@ function handleTxUpiSubmit(e, form, payee, amount, refCode) {
   }
   return true;
 }
+
+const TX_PAY_SIG = <?= json_encode(user_payment_state_signature($uid)) ?>;
+setInterval(async () => {
+  try {
+    const res = await bbFetch(`${window.BUILDBACK_BASE}/api/payment_status.php?scope=user`);
+    if (res.signature && res.signature !== TX_PAY_SIG) {
+      const activeTag = document.activeElement ? document.activeElement.tagName : '';
+      if (!['INPUT', 'SELECT', 'TEXTAREA'].includes(activeTag)) {
+        location.reload();
+      }
+    }
+  } catch (_) {}
+}, 3500);
 </script>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
 

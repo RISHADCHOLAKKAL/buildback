@@ -1,5 +1,5 @@
 /**
- * BuildBack Global Frontend Helpers (Theme, Wishlist, Comparison, Notifications Polling)
+ * BuildBack Global Frontend Helpers (Theme, Wishlist, Comparison, Notifications Polling, Star Ratings)
  */
 
 function populateSubtypeSelect(catSel, subSel, subtypesMap, preferred = '') {
@@ -35,6 +35,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const nav = document.getElementById('mainNav');
     if (nav && nav.classList.contains('open') && !e.target.closest('#mainNav') && !e.target.closest('.bb-mobile-toggle')) {
       nav.classList.remove('open');
+    }
+  });
+
+  // Update interactive star-rating caption when user picks a star
+  document.addEventListener('change', (e) => {
+    const inp = e.target;
+    if (inp && inp.matches('.bb-star-picker input[type="radio"]')) {
+      const wrap = inp.closest('.bb-star-wrap');
+      const cap = wrap ? wrap.querySelector('.bb-star-caption') : null;
+      if (cap && inp.dataset.starLabel) {
+        cap.textContent = inp.dataset.starLabel;
+      }
     }
   });
 
@@ -170,4 +182,3 @@ if (window.BUILDBACK_LOGGED_IN) {
     } catch (_) {}
   }, 15000);
 }
-

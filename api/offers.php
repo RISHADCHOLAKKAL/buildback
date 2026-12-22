@@ -139,7 +139,7 @@ if ($action === 'accept_offer' || $action === 'reject_offer') {
             ]);
             $newTxId = (int)$pdo->lastInsertId();
 
-            $sysBody = "Offer ACCEPTED by {$user['full_name']}! Order {$txCode} created for " . format_currency($offer['total_price']) . ". Proceed to the 4-Step Order & Payment Flow.";
+            $sysBody = "Offer ACCEPTED by {$user['full_name']}! Order {$txCode} created for " . format_currency($offer['total_price']) . ". Open Order & Delivery Tracker to confirm and pay.";
             $pdo->prepare("INSERT INTO messages (conversation_id, sender_id, message_type, body, offer_id) VALUES (?, ?, 'system', ?, ?)")
                 ->execute([(int)$offer['conversation_id'], $uid, $sysBody, $offerId]);
             $pdo->prepare('UPDATE conversations SET last_message_at = NOW() WHERE id = ?')->execute([(int)$offer['conversation_id']]);
@@ -149,11 +149,11 @@ if ($action === 'accept_offer' || $action === 'reject_offer') {
                 (int)$offer['offered_by'],
                 'offer_accepted',
                 'Offer Accepted!',
-                "Your offer of " . format_currency($offer['total_price']) . " for {$offer['material_title']} was accepted. Open the 4-Step Flow to confirm and pay.",
+                "Your offer of " . format_currency($offer['total_price']) . " for {$offer['material_title']} was accepted. Open Order Tracker to confirm and pay.",
                 BASE_URL . '/pages/order_flow.php?tx_id=' . $newTxId
             );
 
-            json_response(['success' => true, 'tx_id' => $newTxId, 'message' => 'Offer accepted! Proceed to 4-Step Order Flow for final confirmation.']);
+            json_response(['success' => true, 'tx_id' => $newTxId, 'message' => 'Offer accepted! Open Order Tracker to confirm and pay.']);
         } else {
             $pdo->prepare("UPDATE offers SET status = 'rejected', responded_at = NOW() WHERE id = ?")->execute([$offerId]);
             $sysBody = "Offer of " . format_currency($offer['total_price']) . " was declined by {$user['full_name']}.";

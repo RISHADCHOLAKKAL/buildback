@@ -1062,6 +1062,17 @@ textarea.form-control {
   max-width: 90%;
 }
 
+.msg-system-card {
+  border-radius: 14px;
+  text-align: left;
+  white-space: pre-line;
+  padding: 11px 15px;
+  line-height: 1.5;
+  font-weight: 500;
+  width: 100%;
+  max-width: 480px;
+}
+
 .msg-offer-card {
   align-self: center;
   width: 100%;
@@ -1726,6 +1737,171 @@ textarea.form-control {
 @media (max-width: 680px) {
   .lf-cond-group { grid-template-columns: repeat(2, 1fr); }
   .lf-section { padding: 18px; }
+}
+
+/* Cash Payment Confirmation Switch */
+.bb-confirm-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px 7px 9px;
+  border-radius: 999px;
+  border: 1.5px solid var(--bb-green);
+  background: var(--bb-green-soft);
+  color: var(--bb-green-text);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.15s var(--bb-ease), background 0.15s var(--bb-ease);
+}
+.bb-confirm-switch:hover {
+  transform: translateY(-1px);
+}
+.bb-confirm-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.bb-switch-track {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  background: #CBD5E1;
+  transition: background 0.2s var(--bb-ease);
+  flex-shrink: 0;
+}
+.bb-switch-track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s var(--bb-ease);
+}
+.bb-confirm-switch input:checked + .bb-switch-track {
+  background: var(--bb-green);
+}
+.bb-confirm-switch input:checked + .bb-switch-track::after {
+  transform: translateX(16px);
+}
+
+/* Interactive Star Rating Picker */
+.bb-star-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.bb-star-picker {
+  display: inline-flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 2px;
+}
+.bb-star-picker input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.bb-star-picker label {
+  cursor: pointer;
+  font-size: 1.65rem;
+  line-height: 1;
+  color: #CBD5E1;
+  padding: 2px 3px;
+  transition: color 0.14s ease, transform 0.14s ease;
+  user-select: none;
+}
+.bb-star-picker label:hover,
+.bb-star-picker label:hover ~ label,
+.bb-star-picker input:checked ~ label {
+  color: #F59E0B;
+}
+.bb-star-picker label:hover {
+  transform: scale(1.14);
+}
+.bb-star-caption {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--bb-muted);
+  min-width: 92px;
+}
+
+/* Modern Order Stepper Wizard */
+.bb-wizard-stepper {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.bb-wizard-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--bb-border);
+  background: var(--bb-surface);
+  text-decoration: none;
+  color: var(--bb-ink);
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.15s ease;
+}
+.bb-wizard-step:hover {
+  border-color: var(--bb-green);
+  transform: translateY(-1px);
+}
+.bb-wizard-step.is-done {
+  background: var(--bb-green-soft);
+  border-color: rgba(22, 163, 74, 0.38);
+}
+.bb-wizard-step.is-active {
+  background: var(--bb-surface);
+  border-color: var(--bb-green);
+  box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.12);
+}
+.bb-wizard-dot {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.84rem;
+  flex-shrink: 0;
+  background: #E2E8F0;
+  color: #475569;
+}
+.bb-wizard-step.is-done .bb-wizard-dot {
+  background: var(--bb-green);
+  color: #FFFFFF;
+}
+.bb-wizard-step.is-active .bb-wizard-dot {
+  background: var(--bb-ink);
+  color: #FFFFFF;
+}
+.bb-wizard-footer {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--bb-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+@media (max-width: 900px) {
+  .bb-wizard-stepper { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 520px) {
+  .bb-wizard-stepper { grid-template-columns: 1fr; }
 }
 
 /* Keep product grids spacious beside the persistent left sidebar */

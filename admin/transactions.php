@@ -131,7 +131,7 @@ require_once __DIR__ . '/../includes/header.php';
                   <div style="font-size:0.74rem;color:var(--bb-muted);"><?= e($t['payment_method'] ?? 'Cash') ?></div>
                 </td>
                 <td><span class="badge <?= status_badge_class($t['status']) ?>"><?= e(ucwords(str_replace('_', ' ', $t['status']))) ?></span></td>
-                <td><a href="<?= BASE_URL ?>/pages/receipt.php?tx_id=<?= (int)$t['id'] ?>" target="_blank" class="btn btn-secondary btn-sm">Receipt</a></td>
+                <td><a href="<?= BASE_URL ?>/pages/receipt.php?tx_id=<?= (int)$t['id'] ?>&amp;download=pdf" class="btn btn-secondary btn-sm">PDF &darr;</a></td>
               </tr>
             <?php endforeach; ?>
           <?php endif; ?>

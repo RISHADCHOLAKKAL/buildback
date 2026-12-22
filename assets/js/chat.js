@@ -102,6 +102,71 @@ function closeOfferDrawer() {
   if (drawer) drawer.classList.remove('open-drawer');
 }
 
+function openFareDrawer(defaultFare = null) {
+  const drawer = document.getElementById('fareDrawer');
+  const fareInput = document.getElementById('chatFareInput');
+  if (!drawer) return;
+  if (defaultFare !== null && fareInput) {
+    fareInput.value = defaultFare;
+    drawer.classList.add('open-drawer');
+  } else {
+    drawer.classList.toggle('open-drawer');
+  }
+  if (drawer.classList.contains('open-drawer') && fareInput) {
+    fareInput.focus();
+  }
+}
+
+function closeFareDrawer() {
+  const drawer = document.getElementById('fareDrawer');
+  if (drawer) drawer.classList.remove('open-drawer');
+}
+
+async function submitTransportFare(e) {
+  e.preventDefault();
+  if (!window.ACTIVE_BOOKING_ID) return;
+  const btn = document.getElementById('chatFareSubmitBtn');
+  if (btn) btn.disabled = true;
+
+  const fd = new FormData();
+  fd.append('action', 'send_fare_offer');
+  fd.append('booking_id', window.ACTIVE_BOOKING_ID);
+  fd.append('fare_amount', document.getElementById('chatFareInput').value);
+  fd.append('message', document.getElementById('chatFareNoteInput').value);
+  fd.append('csrf_token', window.BUILDBACK_CSRF);
+  try {
+    const res = await bbFetch(`${window.BUILDBACK_BASE}/api/transport.php`, { method: 'POST', body: fd });
+    showToast(res.message, 'success');
+    closeFareDrawer();
+    const noteInput = document.getElementById('chatFareNoteInput');
+    if (noteInput) noteInput.value = '';
+    lastMessageId = 0;
+    await pollChatMessages(true);
+  } catch (err) {
+    showToast(err.message, 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function respondTransportFare(offerId) {
+  if (!window.ACTIVE_BOOKING_ID) return;
+  const fd = new FormData();
+  fd.append('action', 'accept_fare_offer');
+  fd.append('booking_id', window.ACTIVE_BOOKING_ID);
+  fd.append('offer_id', offerId);
+  fd.append('csrf_token', window.BUILDBACK_CSRF);
+  try {
+    const res = await bbFetch(`${window.BUILDBACK_BASE}/api/transport.php`, { method: 'POST', body: fd });
+    showToast(res.message, 'success');
+    window.ACTIVE_BOOKING_STATUS = 'Accepted';
+    lastMessageId = 0;
+    await pollChatMessages(true);
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
 async function pollChatMessages(initial = false) {
   const convId = window.ACTIVE_CONV_ID;
   if (isPolling || !convId) return;
@@ -125,7 +190,10 @@ async function pollChatMessages(initial = false) {
         container.scrollTop = container.scrollHeight;
       }
     } else if (initial && lastMessageId === 0) {
-      container.innerHTML = '<div class="chat-empty-state">No messages yet. Say hello or click <strong>Make Price Offer</strong> to start bargaining!</div>';
+      const emptyPrompt = window.ACTIVE_CONV_TYPE === 'transport'
+        ? 'No messages yet. Say hello to coordinate pickup time, gate access, or delivery details!'
+        : 'No messages yet. Say hello or click <strong>Make Price Offer</strong> to start bargaining!';
+      container.innerHTML = `<div class="chat-empty-state">${emptyPrompt}</div>`;
     }
     refreshOfferCards();
   } catch (err) {
@@ -150,6 +218,47 @@ function renderMessageNode(m) {
     wrap.dataset.offerId = m.offer_id || '';
     const liveOffer = (m.offer_id && offersById[m.offer_id]) ? offersById[m.offer_id] : null;
     const st = ((liveOffer ? liveOffer.status : m.offer_status) || 'pending').toLowerCase();
+
+    if (window.ACTIVE_CONV_TYPE === 'transport') {
+      const canActTransport = !mine && st === 'pending' && Boolean(window.ACTIVE_BOOKING_ID) && ['Requested', 'Accepted'].includes(window.ACTIVE_BOOKING_STATUS || '');
+      const fareAmount = liveOffer ? liveOffer.fare_amount : m.offer_total_price;
+      const fareNotes = liveOffer ? liveOffer.message : m.offer_notes;
+      const titleLabel = m.message_type === 'counteroffer'
+        ? (mine ? 'Your Counter Fare Offer' : `Counter Fare from ${m.sender_name}`)
+        : (mine ? 'Your Proposed Fare' : `Fare Offer from ${m.sender_name}`);
+
+      wrap.innerHTML = `
+        <div class="offer-card-head">
+          <strong style="font-size:0.88rem;">${escapeHtml(titleLabel)}</strong>
+          <span class="badge ${offerStatusBadgeClass(st)} offer-status-badge">${escapeHtml(st.toUpperCase())}</span>
+        </div>
+        <div class="offer-metrics">
+          <div>
+            <span>Proposed Fare</span>
+            <strong style="color:var(--bb-green-text);font-size:1.05rem;">${formatInr(fareAmount)}</strong>
+          </div>
+          <div>
+            <span>Sent By</span>
+            <strong>${escapeHtml(m.sender_name)}</strong>
+          </div>
+        </div>
+        ${fareNotes ? `<div class="offer-notes">${escapeHtml(fareNotes)}</div>` : ''}
+        <div class="offer-meta">
+          <span>Transport Fare Negotiation</span>
+          <span>${escapeHtml(formatChatTime(m.created_at))}</span>
+        </div>
+        <div class="offer-actions-slot" style="display:${canActTransport ? 'flex' : 'none'};gap:8px;flex-wrap:wrap;margin-top:10px;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="respondTransportFare(${m.offer_id})">Accept Fare</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="openFareDrawer(${fareAmount || 0})">Counter Fare</button>
+        </div>
+        <div class="offer-accepted-slot" style="display:${st === 'accepted' && window.ACTIVE_BOOKING_ID ? 'flex' : 'none'};justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid var(--bb-border);">
+          <span style="font-size:0.78rem;color:var(--bb-green-text);font-weight:600;">Fare accepted &amp; booking confirmed</span>
+          <a href="${window.BUILDBACK_BASE}/transport/view.php?id=${window.ACTIVE_BOOKING_ID}" class="btn btn-primary btn-sm">Open Booking &rarr;</a>
+        </div>
+      `;
+      return wrap;
+    }
+
     const canAct = !mine && st === 'pending';
     const qty = liveOffer ? liveOffer.quantity : m.offer_quantity;
     const unitPrice = liveOffer ? liveOffer.unit_price : m.offer_unit_price;
@@ -198,7 +307,8 @@ function renderMessageNode(m) {
   }
 
   if (m.message_type === 'system') {
-    wrap.className = 'msg-system';
+    const isMultiLine = String(m.body || '').includes('\n');
+    wrap.className = isMultiLine ? 'msg-system msg-system-card' : 'msg-system';
     wrap.textContent = m.body;
     return wrap;
   }
@@ -233,7 +343,10 @@ function refreshOfferCards() {
     }
     const slot = card.querySelector('.offer-actions-slot');
     if (slot) {
-      const canAct = parseInt(o.offered_by, 10) !== parseInt(window.CURRENT_USER_ID, 10) && st === 'pending';
+      let canAct = parseInt(o.offered_by, 10) !== parseInt(window.CURRENT_USER_ID, 10) && st === 'pending';
+      if (window.ACTIVE_CONV_TYPE === 'transport') {
+        canAct = canAct && Boolean(window.ACTIVE_BOOKING_ID) && ['Requested', 'Accepted'].includes(window.ACTIVE_BOOKING_STATUS || '');
+      }
       slot.style.display = canAct ? 'flex' : 'none';
     }
     const accSlot = card.querySelector('.offer-accepted-slot');

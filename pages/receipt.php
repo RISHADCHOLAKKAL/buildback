@@ -51,6 +51,137 @@ $materialTotal = (float)$tx['total_amount'];
 $transportTotal = ($booking && $booking['status'] !== 'Cancelled') ? (float)($booking['agreed_fare'] ?? $booking['proposed_fare']) : 0.0;
 $grandTotal = $materialTotal + $transportTotal;
 
+if (($_GET['download'] ?? '') === 'pdf') {
+    $pdfSanitize = static function (?string $txt): string {
+        $s = (string)$txt;
+        $s = str_replace(['₹', '•', '–', '—', '↔', '→', '✓', '×'], ['Rs. ', '-', '-', '-', '<->', '->', 'Yes', 'x'], $s);
+        $s = preg_replace('/[^\x20-\x7E]/', ' ', $s);
+        $s = preg_replace('/\s+/', ' ', trim($s));
+        return str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $s);
+    };
+    $pdfMoney = static function (float $amt): string {
+        return 'Rs. ' . number_format($amt, 2);
+    };
+
+    $ops = [];
+    $addLine = static function (string $font, int $size, int $x, int $y, string $text, array $rgb = [0.06, 0.09, 0.16]) use (&$ops, $pdfSanitize): void {
+        $ops[] = sprintf("BT /%s %d Tf %.3F %.3F %.3F rg %d %d Td (%s) Tj ET", $font, $size, $rgb[0], $rgb[1], $rgb[2], $x, $y, $pdfSanitize($text));
+    };
+    $addRule = static function (int $x1, int $y, int $x2, float $w = 0.8, array $rgb = [0.85, 0.88, 0.91]) use (&$ops): void {
+        $ops[] = sprintf("q %.2F w %.3F %.3F %.3F RG %d %d m %d %d l S Q", $w, $rgb[0], $rgb[1], $rgb[2], $x1, $y, $x2, $y);
+    };
+    $addBox = static function (int $x, int $y, int $w, int $h, array $fillRgb) use (&$ops): void {
+        $ops[] = sprintf("q %.3F %.3F %.3F rg %d %d %d %d re f Q", $fillRgb[0], $fillRgb[1], $fillRgb[2], $x, $y, $w, $h);
+    };
+
+    // Header banner
+    $addBox(42, 742, 511, 58, [0.925, 0.992, 0.961]);
+    $addLine('F2', 20, 56, 774, 'BuildBack', [0.082, 0.502, 0.239]);
+    $addLine('F1', 9, 56, 757, 'Construction Material Reuse & Resale - Deal Receipt', [0.278, 0.333, 0.412]);
+    $addLine('F2', 13, 385, 775, $tx['transaction_code'], [0.06, 0.09, 0.16]);
+    $addLine('F1', 9, 385, 759, 'Date: ' . date('M j, Y g:i A', strtotime($tx['created_at'])), [0.278, 0.333, 0.412]);
+    $addRule(42, 736, 553, 1.5, [0.082, 0.502, 0.239]);
+
+    // Buyer & Seller blocks
+    $addBox(42, 636, 248, 86, [0.973, 0.980, 0.988]);
+    $addBox(305, 636, 248, 86, [0.973, 0.980, 0.988]);
+    $addLine('F2', 8, 54, 706, 'BUYER DETAILS', [0.392, 0.455, 0.545]);
+    $addLine('F2', 10, 54, 690, mb_substr($tx['buyer_name'], 0, 38));
+    $addLine('F1', 9, 54, 675, mb_substr($tx['buyer_email'], 0, 42), [0.278, 0.333, 0.412]);
+    $addLine('F1', 9, 54, 661, trim(($tx['buyer_phone'] ?? '') . ' ' . ($tx['buyer_city'] ?? '')), [0.278, 0.333, 0.412]);
+
+    $addLine('F2', 8, 317, 706, 'SELLER DETAILS', [0.392, 0.455, 0.545]);
+    $addLine('F2', 10, 317, 690, mb_substr($tx['seller_name'], 0, 38));
+    $addLine('F1', 9, 317, 675, mb_substr($tx['seller_email'], 0, 42), [0.278, 0.333, 0.412]);
+    $addLine('F1', 9, 317, 661, trim(($tx['seller_phone'] ?? '') . ' ' . ($tx['seller_city'] ?? '')), [0.278, 0.333, 0.412]);
+
+    // Itemized Deal Table
+    $addBox(42, 594, 511, 24, [0.945, 0.961, 0.976]);
+    $addLine('F2', 8, 52, 603, 'ITEM DESCRIPTION', [0.278, 0.333, 0.412]);
+    $addLine('F2', 8, 285, 603, 'QTY', [0.278, 0.333, 0.412]);
+    $addLine('F2', 8, 370, 603, 'UNIT RATE', [0.278, 0.333, 0.412]);
+    $addLine('F2', 8, 468, 603, 'AMOUNT', [0.278, 0.333, 0.412]);
+
+    $y = 574;
+    $addLine('F2', 10, 52, $y, mb_substr($tx['material_title'], 0, 40));
+    $addLine('F1', 9, 285, $y, number_format((float)$tx['agreed_quantity'], 2) . ' ' . $tx['unit']);
+    $addLine('F1', 9, 370, $y, $pdfMoney((float)$tx['agreed_unit_price']));
+    $addLine('F2', 10, 468, $y, $pdfMoney($materialTotal));
+    $y -= 15;
+    $addLine('F1', 8, 52, $y, ($tx['category_name'] ?? 'Material') . ' • ' . $tx['material_condition'] . ' • Pickup: ' . mb_substr($tx['location_address'] . ', ' . $tx['city'], 0, 45), [0.392, 0.455, 0.545]);
+    $y -= 12;
+    $addRule(42, $y, 553);
+
+    if ($booking && $booking['status'] !== 'Cancelled') {
+        $y -= 20;
+        $addLine('F2', 10, 52, $y, 'Transport (' . $booking['booking_code'] . ') - ' . $booking['status']);
+        $addLine('F1', 9, 285, $y, '1 Trip');
+        $addLine('F1', 9, 370, $y, $pdfMoney($transportTotal));
+        $addLine('F2', 10, 468, $y, $pdfMoney($transportTotal));
+        $y -= 15;
+        $drvDesc = 'Driver: ' . ($booking['driver_name'] ?: 'Open Request') . (!empty($booking['vehicle_type']) ? ' (' . $booking['vehicle_type'] . ' ' . $booking['vehicle_registration'] . ')' : '');
+        $addLine('F1', 8, 52, $y, mb_substr($drvDesc, 0, 72), [0.392, 0.455, 0.545]);
+        $y -= 12;
+        $addRule(42, $y, 553);
+    }
+
+    // Payment & Totals Section
+    $y -= 30;
+    $mPay = ucwords(str_replace('_', ' ', $tx['payment_status'] ?? 'unpaid'));
+    $addBox(42, $y - 78, 265, 92, [0.973, 0.980, 0.988]);
+    $addLine('F2', 8, 54, $y, 'PAYMENT SUMMARY', [0.392, 0.455, 0.545]);
+    $addLine('F2', 10, 54, $y - 16, 'Material Payment: ' . $mPay . ' (' . ($tx['payment_method'] ?? 'Cash') . ')');
+    $addLine('F1', 8, 54, $y - 31, !empty($tx['payment_reference']) ? ('Reference / UTR: ' . mb_substr($tx['payment_reference'], 0, 36)) : 'Reference: N/A', [0.278, 0.333, 0.412]);
+    $addLine('F1', 8, 54, $y - 45, !empty($tx['paid_at']) ? ('Confirmed At: ' . $tx['paid_at']) : 'Confirmed At: Pending', [0.278, 0.333, 0.412]);
+    if ($booking && $booking['status'] !== 'Cancelled') {
+        $dPay = ucwords(str_replace('_', ' ', $booking['payment_status'] ?? 'unpaid'));
+        $addLine('F1', 8, 54, $y - 60, 'Driver Fare: ' . $dPay . ' (' . ($booking['payment_method'] ?? 'Cash') . ')', [0.278, 0.333, 0.412]);
+    }
+
+    $addLine('F1', 10, 330, $y - 10, 'Material Subtotal:', [0.278, 0.333, 0.412]);
+    $addLine('F2', 10, 462, $y - 10, $pdfMoney($materialTotal));
+    $addLine('F1', 10, 330, $y - 28, 'Transport Fare:', [0.278, 0.333, 0.412]);
+    $addLine('F2', 10, 462, $y - 28, $pdfMoney($transportTotal));
+    $addRule(330, $y - 39, 553, 1.4, [0.06, 0.09, 0.16]);
+    $addLine('F2', 12, 330, $y - 57, 'Grand Total:', [0.082, 0.502, 0.239]);
+    $addLine('F2', 12, 462, $y - 57, $pdfMoney($grandTotal), [0.082, 0.502, 0.239]);
+    $addLine('F1', 9, 330, $y - 74, 'Order Status: ' . ucwords(str_replace('_', ' ', $tx['status'])), [0.392, 0.455, 0.545]);
+
+    // Footer
+    $addRule(42, 74, 553);
+    $addLine('F1', 8, 42, 58, 'Generated by BuildBack • Digital Deal & Payment Receipt • Circular Construction Marketplace', [0.392, 0.455, 0.545]);
+
+    $stream = implode("\n", $ops);
+    $objs = [
+        1 => "<< /Type /Catalog /Pages 2 0 R >>",
+        2 => "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        3 => "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>",
+        4 => "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        5 => "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>",
+        6 => "<< /Length " . strlen($stream) . " >>\nstream\n" . $stream . "\nendstream",
+    ];
+
+    $pdf = "%PDF-1.4\n";
+    $offsets = [0];
+    foreach ($objs as $num => $body) {
+        $offsets[$num] = strlen($pdf);
+        $pdf .= "{$num} 0 obj\n{$body}\nendobj\n";
+    }
+    $xrefPos = strlen($pdf);
+    $pdf .= "xref\n0 " . (count($objs) + 1) . "\n0000000000 65535 f \n";
+    for ($i = 1; $i <= count($objs); $i++) {
+        $pdf .= sprintf("%010d 00000 n \n", $offsets[$i]);
+    }
+    $pdf .= "trailer\n<< /Size " . (count($objs) + 1) . " /Root 1 0 R >>\nstartxref\n{$xrefPos}\n%%EOF";
+
+    $filename = 'BuildBack_Deal_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $tx['transaction_code']) . '.pdf';
+    header('Content-Type: application/pdf');
+    header('Content-Disposition: attachment; filename="' . $filename . '"');
+    header('Content-Length: ' . strlen($pdf));
+    echo $pdf;
+    exit;
+}
+
 $pageTitle = 'Receipt ' . $tx['transaction_code'] . ' — BuildBack';
 ?>
 <!DOCTYPE html>
@@ -221,7 +352,8 @@ $pageTitle = 'Receipt ' . $tx['transaction_code'] . ' — BuildBack';
   <div class="receipt-actions">
     <a href="<?= BASE_URL ?>/pages/order_flow.php?tx_id=<?= (int)$tx['id'] ?>" class="btn">&larr; Back to Order Flow</a>
     <div style="display:flex;gap:8px;">
-      <button type="button" onclick="window.print()" class="btn btn-primary">Print / Save PDF Receipt</button>
+      <a href="<?= BASE_URL ?>/pages/receipt.php?tx_id=<?= (int)$tx['id'] ?>&amp;download=pdf" class="btn btn-primary">Download PDF &darr;</a>
+      <button type="button" onclick="window.print()" class="btn">Print Receipt</button>
     </div>
   </div>
 

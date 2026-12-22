@@ -55,6 +55,12 @@ $offersStmt->execute([$id]);
 $fareOffers = $offersStmt->fetchAll();
 
 $isDriverUser = ($user['role'] === 'driver');
+$myDriverId = 0;
+if ($isDriverUser) {
+    $myDrvStmt = $pdo->prepare('SELECT id FROM drivers WHERE user_id = ? LIMIT 1');
+    $myDrvStmt->execute([$uid]);
+    $myDriverId = (int)($myDrvStmt->fetchColumn() ?: 0);
+}
 $isAssignedDriver = ($booking['driver_user_id'] && (int)$booking['driver_user_id'] === $uid);
 $isRequester = ((int)$booking['requester_id'] === $uid);
 
@@ -67,6 +73,48 @@ if (!empty($booking['transaction_id'])) {
     if ($txRow) {
         $isTxBuyer = ((int)$txRow['buyer_id'] === $uid);
         $isLinkedParty = ($isTxBuyer || (int)$txRow['seller_id'] === $uid);
+    }
+}
+$isOpenRequestDriver = ($myDriverId > 0 && empty($booking['driver_id']) && $booking['status'] === 'Requested');
+$canMessageBooking = ($isAssignedDriver || $isOpenRequestDriver)
+    ? ((int)$booking['requester_id'] !== $uid)
+    : (($isRequester || $isLinkedParty) && !empty($booking['driver_user_id']) && (int)$booking['driver_user_id'] !== $uid);
+
+$bookingChatConvId = 0;
+$bookingChatUnread = 0;
+$bookingChatMessages = [];
+if ($canMessageBooking || $user['role'] === 'admin') {
+    if ($user['role'] === 'admin') {
+        $cmStmt = $pdo->prepare(
+            "SELECT m.*, u.full_name, IF(m.sender_id = c.seller_id, 'driver', 'requester') AS sender_role
+             FROM messages m
+             INNER JOIN conversations c ON c.id = m.conversation_id
+             INNER JOIN users u ON u.id = m.sender_id
+             WHERE c.conversation_type = 'transport' AND c.booking_id = ?
+             ORDER BY m.id ASC"
+        );
+        $cmStmt->execute([$id]);
+        $bookingChatMessages = $cmStmt->fetchAll();
+    } else {
+        $targetRequesterId = ($isAssignedDriver || $isOpenRequestDriver) ? (int)$booking['requester_id'] : ($isRequester ? (int)$booking['requester_id'] : $uid);
+        $targetDriverUid = ($isAssignedDriver || $isOpenRequestDriver) ? $uid : (int)$booking['driver_user_id'];
+        $convLookup = $pdo->prepare("SELECT id FROM conversations WHERE conversation_type = 'transport' AND booking_id = ? AND buyer_id = ? AND seller_id = ? LIMIT 1");
+        $convLookup->execute([$id, $targetRequesterId, $targetDriverUid]);
+        $bookingChatConvId = (int)($convLookup->fetchColumn() ?: 0);
+        if ($bookingChatConvId > 0) {
+            $cmStmt = $pdo->prepare(
+                "SELECT m.*, u.full_name, IF(m.sender_id = ?, 'driver', 'requester') AS sender_role
+                 FROM messages m
+                 INNER JOIN users u ON u.id = m.sender_id
+                 WHERE m.conversation_id = ?
+                 ORDER BY m.id ASC"
+            );
+            $cmStmt->execute([$targetDriverUid, $bookingChatConvId]);
+            $bookingChatMessages = $cmStmt->fetchAll();
+            $unStmt = $pdo->prepare('SELECT COUNT(*) FROM messages WHERE conversation_id = ? AND sender_id != ? AND is_read = 0');
+            $unStmt->execute([$bookingChatConvId, $uid]);
+            $bookingChatUnread = (int)$unStmt->fetchColumn();
+        }
     }
 }
 $canPayDriver = ($isRequester || $isTxBuyer);
@@ -145,19 +193,23 @@ require_once __DIR__ . '/../includes/header.php';
               </div>
             </div>
             <?php if ($canPayDriver && $dPaySt === 'unpaid' && $booking['status'] !== 'Delivered'): ?>
-              <form onsubmit="markDeliveryPaid(event)" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                <select id="drvPayMethod" class="form-select" style="width:auto;padding:6px 10px;">
-                  <option value="Cash">Cash</option>
-                  <option value="UPI">UPI</option>
+              <form method="get" action="<?= BASE_URL ?>/pages/payment.php" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <input type="hidden" name="booking_id" value="<?= (int)$booking['id'] ?>">
+                <select name="method" class="form-select" style="width:auto;padding:6px 10px;">
+                  <option value="UPI">UPI (Instant)</option>
                   <option value="Bank Transfer">Bank Transfer</option>
+                  <option value="Cash">Cash</option>
                 </select>
-                <input type="text" id="drvPayRef" class="form-control" style="width:170px;padding:6px 10px;" placeholder="Ref / Cash note (opt)">
-                <button type="submit" class="btn btn-primary btn-sm">Pay Driver (Mark Paid)</button>
+                <button type="submit" class="btn btn-primary btn-sm">Proceed to Payment &rarr;</button>
               </form>
             <?php elseif ($canPayDriver && $dPaySt === 'marked_paid'): ?>
-              <span class="badge badge-sand">Waiting for driver confirmation</span>
+              <span class="badge badge-sand">Waiting for driver confirmation switch</span>
             <?php elseif ($isAssignedDriver && $dPaySt !== 'paid' && $booking['status'] !== 'Delivered'): ?>
-              <button type="button" class="btn btn-primary btn-sm" onclick="confirmDeliveryPayment()">Confirm Fare Received</button>
+              <label class="bb-confirm-switch">
+                <input type="checkbox" onchange="if(this.checked) confirmDeliveryPayment();">
+                <span class="bb-switch-track"></span>
+                <span>Confirm Cash Received</span>
+              </label>
             <?php elseif ($dPaySt === 'paid'): ?>
               <span class="badge badge-green">Fare Verified &#10003;</span>
             <?php endif; ?>
@@ -197,6 +249,11 @@ require_once __DIR__ . '/../includes/header.php';
             <?php endif; ?>
           <?php endif; ?>
         <?php endif; ?>
+        <?php if ($canMessageBooking): ?>
+          <a href="<?= BASE_URL ?>/chat/start.php?booking_id=<?= (int)$booking['id'] ?>" class="btn btn-terracotta btn-sm">
+            <?= ($isAssignedDriver || $isOpenRequestDriver) ? 'Message Requester' : 'Message Driver' ?><?= $bookingChatUnread > 0 ? ' (' . $bookingChatUnread . ')' : '' ?>
+          </a>
+        <?php endif; ?>
         <?php if (($isRequester || $isAssignedDriver) && in_array($booking['status'], ['Requested', 'Accepted'], true)): ?>
           <button type="button" class="btn btn-ghost btn-sm" style="color:#DC2626;" onclick="updateBookingStatus('Cancelled')">Cancel Booking</button>
         <?php endif; ?>
@@ -220,28 +277,68 @@ require_once __DIR__ . '/../includes/header.php';
       <?php endif; ?>
     </div>
 
-    <!-- Booking Messages (Buyer <-> Driver) -->
+    <!-- Booking Messages (Requester <-> Driver) -->
     <?php
-      $chatMsgs = array_filter($fareOffers, fn($fo) => (float)$fo['fare_amount'] == 0.0);
+      $legacyChatMsgs = array_filter($fareOffers, fn($fo) => (float)$fo['fare_amount'] == 0.0);
       $realFareOffers = array_filter($fareOffers, fn($fo) => (float)$fo['fare_amount'] > 0.0);
+      $mergedChatMsgs = [];
+      foreach (array_reverse($legacyChatMsgs) as $lm) {
+          $mergedChatMsgs[] = [
+              'sender_id' => (int)$lm['offered_by'],
+              'full_name' => $lm['full_name'],
+              'role' => $lm['offered_role'],
+              'body' => $lm['message'],
+              'attachment_path' => null,
+              'created_at' => $lm['created_at'],
+          ];
+      }
+      foreach ($bookingChatMessages as $bm) {
+          $mergedChatMsgs[] = [
+              'sender_id' => (int)$bm['sender_id'],
+              'full_name' => $bm['full_name'],
+              'role' => $bm['sender_role'],
+              'message_type' => $bm['message_type'] ?? 'text',
+              'body' => $bm['body'],
+              'attachment_path' => $bm['attachment_path'] ?? null,
+              'created_at' => $bm['created_at'],
+          ];
+      }
     ?>
     <div class="bb-card bb-card-body" id="booking-chat">
-      <h2 style="margin-top:0;font-size:1.2rem;">Driver &amp; Customer Messages</h2>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+        <h2 style="margin:0;font-size:1.2rem;">Driver &amp; Customer Messages</h2>
+        <?php if ($canMessageBooking): ?>
+          <a href="<?= BASE_URL ?>/chat/start.php?booking_id=<?= (int)$booking['id'] ?>" class="btn btn-secondary btn-sm">
+            Open Full Chat<?= $bookingChatUnread > 0 ? ' (' . $bookingChatUnread . ' new)' : '' ?> &rarr;
+          </a>
+        <?php endif; ?>
+      </div>
       <div style="display:flex;flex-direction:column;gap:8px;max-height:240px;overflow-y:auto;margin-bottom:14px;padding:10px;background:var(--bb-bg);border-radius:12px;border:1px solid var(--bb-border);">
-        <?php if (empty($chatMsgs)): ?>
-          <span style="font-size:0.84rem;color:var(--bb-muted);">No messages yet. Coordinate pickup time, gate access, or arrival updates here.</span>
+        <?php if (empty($mergedChatMsgs)): ?>
+          <span style="font-size:0.84rem;color:var(--bb-muted);">
+            <?= $canMessageBooking ? 'No messages yet. Coordinate pickup time, gate access, or arrival updates here.' : 'Messaging becomes available once a driver is assigned to this booking.' ?>
+          </span>
         <?php else: ?>
-          <?php foreach (array_reverse($chatMsgs) as $cm): $mine = ((int)$cm['offered_by'] === $uid); ?>
-            <div style="align-self:<?= $mine ? 'flex-end' : 'flex-start' ?>;max-width:78%;padding:8px 12px;border-radius:12px;background:<?= $mine ? 'var(--bb-green)' : 'var(--bb-surface)' ?>;color:<?= $mine ? '#fff' : 'var(--bb-ink)' ?>;border:1px solid var(--bb-border);font-size:0.86rem;">
-              <div style="font-size:0.72rem;opacity:0.8;margin-bottom:2px;"><?= e($cm['full_name']) ?> (<?= e(ucfirst($cm['offered_role'])) ?>) &bull; <?= time_ago($cm['created_at']) ?></div>
-              <div><?= e($cm['message']) ?></div>
-            </div>
+          <?php foreach ($mergedChatMsgs as $cm): $mine = ((int)$cm['sender_id'] === $uid); $isSys = (($cm['message_type'] ?? 'text') === 'system'); ?>
+            <?php if ($isSys): ?>
+              <div style="align-self:center;max-width:92%;padding:9px 13px;border-radius:12px;background:var(--bb-green-soft);color:var(--bb-green-text);border:1px solid rgba(22,163,74,0.24);font-size:0.8rem;white-space:pre-line;line-height:1.45;"><?= e($cm['body']) ?></div>
+            <?php else: ?>
+              <div style="align-self:<?= $mine ? 'flex-end' : 'flex-start' ?>;max-width:78%;padding:8px 12px;border-radius:12px;background:<?= $mine ? 'var(--bb-green)' : 'var(--bb-surface)' ?>;color:<?= $mine ? '#fff' : 'var(--bb-ink)' ?>;border:1px solid var(--bb-border);font-size:0.86rem;">
+                <div style="font-size:0.72rem;opacity:0.8;margin-bottom:2px;"><?= e($cm['full_name']) ?> (<?= e(ucfirst($cm['role'])) ?>) &bull; <?= time_ago($cm['created_at']) ?></div>
+                <?php if (!empty($cm['attachment_path'])): ?>
+                  <a href="<?= asset_url($cm['attachment_path']) ?>" target="_blank" rel="noopener noreferrer" style="display:block;margin-bottom:4px;">
+                    <img src="<?= asset_url($cm['attachment_path']) ?>" alt="Attachment" style="max-width:180px;border-radius:8px;display:block;">
+                  </a>
+                <?php endif; ?>
+                <?php if (!empty($cm['body'])): ?><div style="white-space:pre-line;"><?= e($cm['body']) ?></div><?php endif; ?>
+              </div>
+            <?php endif; ?>
           <?php endforeach; ?>
         <?php endif; ?>
       </div>
-      <?php if ($isRequester || $isAssignedDriver || $isTxBuyer): ?>
+      <?php if ($canMessageBooking): ?>
         <form onsubmit="sendBookingMessage(event)" style="display:flex;gap:8px;flex-wrap:wrap;">
-          <input type="text" id="bookingMsgInput" class="form-control" style="flex:1;min-width:200px;" placeholder="Message driver or customer (e.g., Arriving in 15 mins)..." required>
+          <input type="text" id="bookingMsgInput" class="form-control" style="flex:1;min-width:200px;" placeholder="Message <?= ($isAssignedDriver || $isOpenRequestDriver) ? 'requester' : 'driver' ?> (e.g., Arriving in 15 mins)..." required>
           <button type="submit" class="btn btn-primary btn-sm">Send Message &rarr;</button>
         </form>
       <?php endif; ?>
@@ -285,17 +382,11 @@ require_once __DIR__ . '/../includes/header.php';
 
     <?php if ($isRequester && $booking['status'] === 'Delivered' && $booking['driver_id'] && !$alreadyRated): ?>
       <div class="bb-sand-box" style="padding:20px;">
-        <h3 style="margin-top:0;">Rate Your Driver (<?= e($booking['driver_name']) ?>)</h3>
-        <form method="post" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <h3 style="margin-top:0;margin-bottom:10px;">Rate Your Driver (<?= e($booking['driver_name']) ?>)</h3>
+        <form method="post" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
           <?= csrf_field() ?>
           <input type="hidden" name="action" value="rate_driver">
-          <select name="rating" class="form-select" style="width:auto;">
-            <option value="5">5 ★ Excellent</option>
-            <option value="4">4 ★ Good</option>
-            <option value="3">3 ★ Average</option>
-            <option value="2">2 ★ Poor</option>
-            <option value="1">1 ★ Bad</option>
-          </select>
+          <?= render_star_picker('driver_' . (int)$booking['id'], 5) ?>
           <input type="text" name="comment" class="form-control" style="flex:1;min-width:220px;" placeholder="Write feedback on timeliness and care...">
           <button type="submit" class="btn btn-primary">Submit Driver Review</button>
         </form>
@@ -367,8 +458,9 @@ async function markDeliveryPaid(e) {
       location.reload();
     } catch (err) { showToast(err.message, 'error'); }
   };
-  if (method === 'UPI' && typeof openUpiModal === 'function') {
-    openUpiModal({
+  if (method !== 'Cash' && typeof openPaymentModal === 'function') {
+    openPaymentModal({
+      method,
       payee: <?= json_encode($booking['driver_name'] ?? 'BuildBack Driver') ?>,
       amount: <?= (float)($booking['agreed_fare'] ?? $booking['proposed_fare']) ?>,
       refCode: <?= json_encode($booking['booking_code']) ?>,
@@ -379,6 +471,18 @@ async function markDeliveryPaid(e) {
   }
   sendNow(refEl.value);
 }
+
+<?php if (($booking['payment_status'] ?? 'unpaid') !== 'paid' && !in_array($booking['status'], ['Delivered', 'Cancelled'], true)): ?>
+setInterval(async () => {
+  try {
+    const res = await bbFetch(`${window.BUILDBACK_BASE}/api/payment_status.php?booking_id=<?= $id ?>`);
+    const curPay = <?= json_encode($booking['payment_status'] ?? 'unpaid') ?>;
+    if (res.payment_status !== curPay) {
+      location.reload();
+    }
+  } catch (_) {}
+}, 4000);
+<?php endif; ?>
 
 async function confirmDeliveryPayment() {
   const fd = new FormData();

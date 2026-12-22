@@ -9,7 +9,7 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/functions.php';
 
 function run_schema(): void {
-    $sql = file_get_contents(__DIR__ . '/schema.sql');
+    $sql = file_get_contents(__DIR__ . '/buildback_final.sql');
     $pdo = new PDO(
         sprintf('mysql:host=%s;charset=%s', DB_HOST, DB_CHARSET),
         DB_USER,
@@ -17,26 +17,18 @@ function run_schema(): void {
         [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
     );
 
-    // Split statements cleanly
     $pdo->exec('CREATE DATABASE IF NOT EXISTS `' . DB_NAME . '` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
     $pdo->exec('USE `' . DB_NAME . '`');
+    $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
 
-    $lines = explode("\n", $sql);
-    $clean = [];
-    foreach ($lines as $line) {
-        $trimmed = trim($line);
-        if ($trimmed === '' || str_starts_with($trimmed, '--')) {
-            continue;
+    if (preg_match_all('/CREATE TABLE\s+`[^`]+`\s*\(.*?\)\s*ENGINE=[^;]+;/is', $sql, $matches)) {
+        foreach ($matches[0] as $createStmt) {
+            $idempotentStmt = preg_replace('/^CREATE TABLE\s+/i', 'CREATE TABLE IF NOT EXISTS ', $createStmt, 1);
+            $pdo->exec($idempotentStmt);
         }
-        $clean[] = $line;
     }
-    $statements = array_filter(array_map('trim', explode(";\n", implode("\n", $clean))));
-    foreach ($statements as $stmt) {
-        if ($stmt === '' || stripos($stmt, 'CREATE DATABASE') === 0 || stripos($stmt, 'USE ') === 0) {
-            continue;
-        }
-        $pdo->exec($stmt);
-    }
+
+    $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
 }
 
 function generate_material_svg(string $filename, string $title, string $catName, string $bgHex, string $accentHex): string {

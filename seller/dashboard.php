@@ -37,6 +37,32 @@ $recentListingsStmt = $pdo->prepare(
 $recentListingsStmt->execute([$uid]);
 $recentListings = $recentListingsStmt->fetchAll();
 
+$recentSalesStmt = $pdo->prepare(
+    "SELECT t.id, t.transaction_code, t.total_amount, t.status, t.payment_status, t.payment_method,
+            m.title AS material_title, b.full_name AS buyer_name
+     FROM transactions t
+     INNER JOIN materials m ON m.id = t.material_id
+     INNER JOIN users b ON b.id = t.buyer_id
+     WHERE t.seller_id = ?
+     ORDER BY t.created_at DESC LIMIT 6"
+);
+$recentSalesStmt->execute([$uid]);
+$recentSales = $recentSalesStmt->fetchAll();
+
+$sellerRevStmt = $pdo->prepare(
+    "SELECT r.*, u.full_name AS reviewer_name, tx.transaction_code, m.title AS material_title
+     FROM reviews r
+     INNER JOIN users u ON u.id = r.reviewer_id
+     LEFT JOIN transactions tx ON tx.id = r.transaction_id
+     LEFT JOIN materials m ON m.id = tx.material_id
+     WHERE r.target_user_id = ? AND r.review_type = 'seller'
+     ORDER BY r.created_at DESC
+     LIMIT 10"
+);
+$sellerRevStmt->execute([$uid]);
+$sellerReviews = $sellerRevStmt->fetchAll();
+$sellerRatingAvg = (float)($pdo->query("SELECT COALESCE(ROUND(AVG(rating), 1), 0) FROM reviews WHERE target_user_id = {$uid} AND review_type = 'seller'")->fetchColumn() ?: 0);
+
 $pageTitle = 'Seller Dashboard — BuildBack';
 $sidebarActive = 'seller_dash';
 $includeChartJs = true;
@@ -136,9 +162,109 @@ require_once __DIR__ . '/../includes/header.php';
         <?php endif; ?>
       </div>
     </div>
+
+    <!-- Recent Sales & Live Payment Status -->
+    <?php if (!empty($recentSales)): ?>
+    <section class="bb-card bb-card-body">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+        <div>
+          <span class="eyebrow">Live Payment Tracking</span>
+          <h2 style="margin:4px 0 0;font-size:1.2rem;">Recent Deals &amp; Payments</h2>
+        </div>
+        <a href="<?= BASE_URL ?>/buyer/transactions.php" class="btn btn-secondary btn-sm">All Sales &amp; Deals &rarr;</a>
+      </div>
+      <div class="bb-table-wrap">
+        <table class="bb-table">
+          <thead><tr><th>Order</th><th>Material &amp; Buyer</th><th>Amount</th><th>Payment Status</th><th>Action</th></tr></thead>
+          <tbody>
+            <?php foreach ($recentSales as $rs): ?>
+              <?php $sPaySt = $rs['payment_status'] ?? 'unpaid'; ?>
+              <tr>
+                <td><strong><?= e($rs['transaction_code']) ?></strong><div style="font-size:0.74rem;color:var(--bb-muted);"><?= e(ucwords(str_replace('_', ' ', $rs['status']))) ?></div></td>
+                <td>
+                  <div style="font-weight:600;"><?= e($rs['material_title']) ?></div>
+                  <div style="font-size:0.78rem;color:var(--bb-muted);">Buyer: <?= e($rs['buyer_name']) ?></div>
+                </td>
+                <td><strong><?= format_currency($rs['total_amount']) ?></strong></td>
+                <td>
+                  <span class="badge <?= status_badge_class($sPaySt) ?>"><?= e(ucwords(str_replace('_', ' ', $sPaySt))) ?></span>
+                  <?php if (!empty($rs['payment_method'])): ?><div style="font-size:0.74rem;color:var(--bb-muted);"><?= e($rs['payment_method']) ?></div><?php endif; ?>
+                </td>
+                <td>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                    <?php if ($rs['status'] === 'confirmed' && $sPaySt !== 'paid'): ?>
+                      <form method="post" action="<?= BASE_URL ?>/buyer/transactions.php">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="action" value="confirm_seller_payment">
+                        <input type="hidden" name="tx_id" value="<?= (int)$rs['id'] ?>">
+                        <label class="bb-confirm-switch" style="padding:5px 11px 5px 7px;font-size:0.78rem;">
+                          <input type="checkbox" onchange="if(this.checked) this.form.submit();">
+                          <span class="bb-switch-track"></span>
+                          <span>Confirm Cash</span>
+                        </label>
+                      </form>
+                    <?php endif; ?>
+                    <a href="<?= BASE_URL ?>/pages/order_flow.php?tx_id=<?= (int)$rs['id'] ?>" class="btn btn-secondary btn-sm">Track Order</a>
+                    <a href="<?= BASE_URL ?>/pages/receipt.php?tx_id=<?= (int)$rs['id'] ?>&amp;download=pdf" class="btn btn-secondary btn-sm">PDF &darr;</a>
+                  </div>
+                </td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <?php endif; ?>
+
+    <!-- Buyer Feedback & Ratings -->
+    <section class="bb-card bb-card-body">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+        <h2 style="margin:0;font-size:1.2rem;">Buyer Feedback &amp; Ratings (<?= count($sellerReviews) ?>)</h2>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span class="badge badge-sand">Average: &#9733; <?= number_format($sellerRatingAvg, 1) ?> / 5</span>
+          <a href="<?= BASE_URL ?>/pages/reviews.php?view=received" class="btn btn-secondary btn-sm">View All Reviews &rarr;</a>
+        </div>
+      </div>
+      <?php if (empty($sellerReviews)): ?>
+        <p style="color:var(--bb-muted);margin:0;">No buyer reviews received yet. Buyers can rate you after confirming/paying for an order.</p>
+      <?php else: ?>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <?php foreach ($sellerReviews as $rv): ?>
+            <div style="padding:12px 14px;border:1px solid var(--bb-border);border-radius:12px;background:var(--bb-bg);">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <div>
+                  <strong><?= e($rv['reviewer_name']) ?></strong>
+                  <?php if (!empty($rv['transaction_code'])): ?>
+                    <span class="badge badge-neutral" style="margin-left:6px;"><?= e($rv['transaction_code']) ?></span>
+                  <?php endif; ?>
+                  <?php if (!empty($rv['material_title'])): ?>
+                    <span style="font-size:0.8rem;color:var(--bb-muted);margin-left:4px;"><?= e($rv['material_title']) ?></span>
+                  <?php endif; ?>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <strong style="color:#B57A4E;">&#9733; <?= (int)$rv['rating'] ?>/5</strong>
+                  <span style="font-size:0.76rem;color:var(--bb-muted);"><?= time_ago($rv['created_at']) ?></span>
+                  <a href="<?= BASE_URL ?>/pages/reviews.php?id=<?= (int)$rv['id'] ?>" class="btn btn-secondary btn-sm" style="padding:3px 10px;font-size:0.75rem;">View Detail</a>
+                </div>
+              </div>
+              <p style="margin:6px 0 0;font-size:0.88rem;color:var(--bb-ink);"><?= e($rv['comment'] ?: 'Rated seller.') ?></p>
+            </div>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
+    </section>
   </main>
 </div>
 <script>
+const SELLER_PAY_SIG = <?= json_encode(user_payment_state_signature($uid)) ?>;
+setInterval(async () => {
+  try {
+    const res = await bbFetch(`${window.BUILDBACK_BASE}/api/payment_status.php?scope=user`);
+    if (res.signature && res.signature !== SELLER_PAY_SIG) {
+      location.reload();
+    }
+  } catch (_) {}
+}, 3500);
 document.addEventListener('DOMContentLoaded', () => {
   const ctx = document.getElementById('sellerStockChart');
   if (!ctx || typeof Chart === 'undefined') return;

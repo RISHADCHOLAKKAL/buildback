@@ -163,6 +163,209 @@ function unread_message_count(int $userId): int {
     return (int)$stmt->fetchColumn();
 }
 
+/**
+ * Find or create a transport conversation for a booking between requester and driver user.
+ */
+function ensure_transport_conversation(int $bookingId, int $requesterId, int $driverUserId): int {
+    $pdo = db();
+    $stmt = $pdo->prepare(
+        "SELECT id FROM conversations WHERE conversation_type = 'transport' AND booking_id = ? AND buyer_id = ? AND seller_id = ? LIMIT 1"
+    );
+    $stmt->execute([$bookingId, $requesterId, $driverUserId]);
+    $convId = (int)($stmt->fetchColumn() ?: 0);
+    if ($convId > 0) {
+        return $convId;
+    }
+
+    $ins = $pdo->prepare(
+        "INSERT INTO conversations (conversation_type, booking_id, buyer_id, seller_id) VALUES ('transport', ?, ?, ?)"
+    );
+    $ins->execute([$bookingId, $requesterId, $driverUserId]);
+    return (int)$pdo->lastInsertId();
+}
+
+/**
+ * Build a readable summary of transport booking and linked transaction details for driver chat.
+ */
+function build_booking_chat_summary(int $bookingId): ?array {
+    $pdo = db();
+    $stmt = $pdo->prepare(
+        "SELECT tb.*, req.full_name AS requester_name,
+                t.transaction_code, t.status AS tx_status, t.agreed_quantity, t.agreed_unit_price,
+                t.total_amount AS tx_total_amount, t.payment_status AS tx_payment_status, t.payment_method AS tx_payment_method,
+                m.title AS material_title, m.unit AS material_unit,
+                b.full_name AS tx_buyer_name, s.full_name AS tx_seller_name
+         FROM transport_bookings tb
+         INNER JOIN users req ON req.id = tb.requester_id
+         LEFT JOIN transactions t ON t.id = tb.transaction_id
+         LEFT JOIN materials m ON m.id = COALESCE(t.material_id, tb.material_id)
+         LEFT JOIN users b ON b.id = t.buyer_id
+         LEFT JOIN users s ON s.id = t.seller_id
+         WHERE tb.id = ? LIMIT 1"
+    );
+    $stmt->execute([$bookingId]);
+    $row = $stmt->fetch();
+    if (!$row) {
+        return null;
+    }
+
+    $lines = [
+        "Transport Request: {$row['booking_code']} ({$row['status']})",
+        "Requester: {$row['requester_name']}",
+        "Cargo: {$row['material_summary']}" . (!empty($row['estimated_weight']) ? " • Est. Weight: {$row['estimated_weight']} Tons" : ''),
+        "Pickup: {$row['pickup_address']}",
+        "Delivery: {$row['delivery_address']}",
+        "Expected Date: {$row['expected_delivery_date']}",
+        "Fare: " . format_currency($row['agreed_fare'] ?? $row['proposed_fare']) . " (" . ($row['agreed_fare'] ? 'Agreed' : 'Proposed') . ") • Fare Payment: " . ucwords(str_replace('_', ' ', $row['payment_status'] ?? 'unpaid')),
+    ];
+
+    if (!empty($row['transaction_code'])) {
+        $txPayLabel = ucwords(str_replace('_', ' ', $row['tx_payment_status'] ?? 'unpaid'));
+        $txStatusLabel = ucwords(str_replace('_', ' ', $row['tx_status'] ?? ''));
+        $qtyStr = number_format((float)$row['agreed_quantity'], 2) . ' ' . ($row['material_unit'] ?: 'Units');
+        $lines[] = "Linked Order: {$row['transaction_code']} ({$txStatusLabel})";
+        $lines[] = "Order Value: " . format_currency($row['tx_total_amount']) . " ({$qtyStr} @ " . format_currency($row['agreed_unit_price']) . ") • Payment: {$txPayLabel}" . (!empty($row['tx_payment_method']) ? " ({$row['tx_payment_method']})" : '');
+        if (!empty($row['tx_buyer_name']) && !empty($row['tx_seller_name'])) {
+            $lines[] = "Order Parties: Buyer {$row['tx_buyer_name']} ↔ Seller {$row['tx_seller_name']}";
+        }
+    }
+
+    return [
+        'booking' => $row,
+        'summary_text' => implode("\n", $lines),
+    ];
+}
+
+/**
+ * Post a system/fare/status message into the transport booking conversation.
+ * When $seedDetailsIfEmpty is true and the conversation has no messages yet, seeds booking + transaction details first.
+ */
+function post_transport_chat_event(
+    int $bookingId,
+    int $requesterId,
+    int $driverUserId,
+    int $senderId,
+    string $messageType,
+    string $body,
+    ?int $transportOfferId = null,
+    bool $seedDetailsIfEmpty = true
+): int {
+    if ($requesterId <= 0 || $driverUserId <= 0 || $requesterId === $driverUserId) {
+        return 0;
+    }
+
+    $pdo = db();
+    $convId = ensure_transport_conversation($bookingId, $requesterId, $driverUserId);
+
+    if ($seedDetailsIfEmpty && $messageType !== 'system') {
+        $cntStmt = $pdo->prepare('SELECT COUNT(*) FROM messages WHERE conversation_id = ?');
+        $cntStmt->execute([$convId]);
+        if ((int)$cntStmt->fetchColumn() === 0) {
+            $summary = build_booking_chat_summary($bookingId);
+            if ($summary) {
+                $pdo->prepare("INSERT INTO messages (conversation_id, sender_id, message_type, body) VALUES (?, ?, 'system', ?)")
+                    ->execute([$convId, $requesterId, $summary['summary_text']]);
+            }
+        }
+    }
+
+    $pdo->prepare('INSERT INTO messages (conversation_id, sender_id, message_type, body, offer_id) VALUES (?, ?, ?, ?, ?)')
+        ->execute([$convId, $senderId, $messageType, $body, $transportOfferId]);
+    $pdo->prepare('UPDATE conversations SET last_message_at = NOW() WHERE id = ?')->execute([$convId]);
+
+    return $convId;
+}
+
+/**
+ * Ensure an existing booking's driver conversation has its booking, transaction, and latest pending fare seeded if empty.
+ */
+function seed_transport_conversation_if_empty(int $bookingId, int $requesterId, int $driverUserId): int {
+    $convId = ensure_transport_conversation($bookingId, $requesterId, $driverUserId);
+    $pdo = db();
+    $cntStmt = $pdo->prepare('SELECT COUNT(*) FROM messages WHERE conversation_id = ?');
+    $cntStmt->execute([$convId]);
+    if ((int)$cntStmt->fetchColumn() > 0) {
+        return $convId;
+    }
+
+    $summary = build_booking_chat_summary($bookingId);
+    if ($summary) {
+        $pdo->prepare("INSERT INTO messages (conversation_id, sender_id, message_type, body) VALUES (?, ?, 'system', ?)")
+            ->execute([$convId, $requesterId, $summary['summary_text']]);
+    }
+
+    $offerStmt = $pdo->prepare(
+        "SELECT id, offered_by, fare_amount, message, status
+         FROM transport_offers
+         WHERE booking_id = ? AND fare_amount > 0
+         ORDER BY id DESC LIMIT 1"
+    );
+    $offerStmt->execute([$bookingId]);
+    $latestOffer = $offerStmt->fetch();
+    if ($latestOffer) {
+        $offerBody = 'Proposed Transport Fare: ' . format_currency($latestOffer['fare_amount'])
+            . (!empty($latestOffer['message']) ? ' — ' . $latestOffer['message'] : '');
+        $pdo->prepare("INSERT INTO messages (conversation_id, sender_id, message_type, body, offer_id) VALUES (?, ?, 'offer', ?, ?)")
+            ->execute([$convId, (int)$latestOffer['offered_by'], $offerBody, (int)$latestOffer['id']]);
+    }
+
+    $pdo->prepare('UPDATE conversations SET last_message_at = NOW() WHERE id = ?')->execute([$convId]);
+    return $convId;
+}
+
+/**
+ * Compute a lightweight signature of all transaction & transport payment states for a user.
+ */
+function user_payment_state_signature(int $userId): string {
+    $pdo = db();
+    $txSigStmt = $pdo->prepare(
+        "SELECT COALESCE(GROUP_CONCAT(CONCAT(id, ':', status, ':', buyer_confirmed, ':', seller_confirmed, ':', payment_status, ':', COALESCE(payment_method,'')) ORDER BY id SEPARATOR '|'), '')
+         FROM transactions WHERE buyer_id = ? OR seller_id = ?"
+    );
+    $txSigStmt->execute([$userId, $userId]);
+    $txSig = (string)$txSigStmt->fetchColumn();
+
+    $bkSigStmt = $pdo->prepare(
+        "SELECT COALESCE(GROUP_CONCAT(CONCAT(tb.id, ':', tb.status, ':', COALESCE(tb.driver_id,0), ':', tb.payment_status, ':', COALESCE(tb.payment_method,'')) ORDER BY tb.id SEPARATOR '|'), '')
+         FROM transport_bookings tb
+         LEFT JOIN drivers d ON d.id = tb.driver_id
+         WHERE tb.requester_id = ? OR d.user_id = ?"
+    );
+    $bkSigStmt->execute([$userId, $userId]);
+    $bkSig = (string)$bkSigStmt->fetchColumn();
+
+    $offSigStmt = $pdo->prepare(
+        "SELECT COALESCE(GROUP_CONCAT(CONCAT(id, ':', status) ORDER BY id SEPARATOR '|'), '')
+         FROM offers WHERE buyer_id = ? OR seller_id = ?"
+    );
+    $offSigStmt->execute([$userId, $userId]);
+    $offSig = (string)$offSigStmt->fetchColumn();
+
+    return sha1($txSig . '||' . $bkSig . '||' . $offSig);
+}
+
+/**
+ * Render an interactive clickable 1-5 star rating input group.
+ */
+function render_star_picker(string $uniqueKey, int $default = 5): string {
+    $safeKey = preg_replace('/[^a-zA-Z0-9_-]/', '_', $uniqueKey);
+    $labels = [5 => '5/5 · Excellent', 4 => '4/5 · Good', 3 => '3/5 · Average', 2 => '2/5 · Poor', 1 => '1/5 · Bad'];
+    $default = max(1, min(5, $default));
+    $html = '<div class="bb-star-wrap">';
+    $html .= '<div class="bb-star-picker" role="radiogroup" aria-label="Star rating">';
+    for ($s = 5; $s >= 1; $s--) {
+        $id = 'star_' . $safeKey . '_' . $s;
+        $checked = ($s === $default) ? ' checked' : '';
+        $cap = htmlspecialchars($labels[$s], ENT_QUOTES, 'UTF-8');
+        $html .= "<input type=\"radio\" id=\"{$id}\" name=\"rating\" value=\"{$s}\" data-star-label=\"{$cap}\"{$checked}>";
+        $html .= "<label for=\"{$id}\" title=\"{$cap}\">&#9733;</label>";
+    }
+    $html .= '</div>';
+    $html .= '<span class="bb-star-caption">' . htmlspecialchars($labels[$default], ENT_QUOTES, 'UTF-8') . '</span>';
+    $html .= '</div>';
+    return $html;
+}
+
 function log_user_activity(?int $userId, string $type, ?int $materialId = null, ?int $categoryId = null, ?string $searchQuery = null, ?string $locationQuery = null, ?array $metadata = null): void {
     try {
         $sessionToken = session_id() ?: null;

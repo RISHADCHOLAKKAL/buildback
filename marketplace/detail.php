@@ -128,6 +128,17 @@ $qrStmt = $pdo->prepare("SELECT * FROM quality_reports WHERE material_id = ? AND
 $qrStmt->execute([$id]);
 $qualityReport = $qrStmt->fetch();
 
+$sRevStmt = $pdo->prepare(
+    "SELECT r.rating, r.comment, r.created_at, u.full_name AS reviewer_name
+     FROM reviews r
+     INNER JOIN users u ON u.id = r.reviewer_id
+     WHERE r.target_user_id = ? AND r.review_type = 'seller'
+     ORDER BY r.created_at DESC
+     LIMIT 3"
+);
+$sRevStmt->execute([(int)$m['seller_id']]);
+$sellerReviewsPreview = $sRevStmt->fetchAll();
+
 $inCompare = in_array($id, $_SESSION['compare_materials'] ?? [], true);
 $safetyNotice = get_setting('safety_notice', 'Always inspect structural integrity, moisture exposure, and dimensions in person before completing payment.');
 
@@ -356,6 +367,30 @@ require_once __DIR__ . '/../includes/header.php';
         <?php if ($u && !empty($m['seller_phone'])): ?>
           <div style="margin-top:12px;font-size:0.88rem;color:var(--bb-muted);">
             Contact: <strong style="color:var(--bb-ink);"><?= e($m['seller_phone']) ?></strong>
+          </div>
+        <?php endif; ?>
+
+        <?php if (!empty($sellerReviewsPreview)): ?>
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--bb-border);display:flex;flex-direction:column;gap:8px;">
+            <?php foreach ($sellerReviewsPreview as $srv): ?>
+              <div style="padding:8px 10px;border-radius:10px;background:var(--bb-bg);font-size:0.82rem;">
+                <div style="display:flex;justify-content:space-between;gap:6px;">
+                  <strong><?= e($srv['reviewer_name']) ?></strong>
+                  <strong style="color:#B57A4E;">&#9733; <?= (int)$srv['rating'] ?>/5</strong>
+                </div>
+                <?php if (!empty($srv['comment'])): ?>
+                  <div style="color:var(--bb-muted);margin-top:2px;"><?= e($srv['comment']) ?></div>
+                <?php endif; ?>
+              </div>
+            <?php endforeach; ?>
+          </div>
+        <?php endif; ?>
+
+        <?php if ($u && $u['role'] !== 'admin'): ?>
+          <div style="margin-top:12px;">
+            <a href="<?= BASE_URL ?>/pages/reviews.php?seller_id=<?= (int)$m['seller_id'] ?>" class="btn btn-secondary btn-sm" style="width:100%;justify-content:center;">
+              <?= (int)$m['seller_reviews_count'] > 0 ? 'View Seller Reviews (' . (int)$m['seller_reviews_count'] . ') &rarr;' : 'Seller Reviews &amp; Rate Seller &rarr;' ?>
+            </a>
           </div>
         <?php endif; ?>
       </div>

@@ -95,12 +95,17 @@ require_once __DIR__ . '/../includes/header.php';
           <div>Service Area: <?= e($d['service_area'] ?: $d['city']) ?></div>
           <div>Rating: <strong>&#9733; <?= e($d['avg_rating'] ?: number_format((float)$d['rating_avg'], 1)) ?></strong> (<?= (int)$d['review_count'] ?> reviews &bull; <?= (int)$d['total_deliveries'] ?> deliveries)</div>
         </div>
-        <div style="margin-top:auto;padding-top:12px;border-top:1px solid #F1F3F5;display:flex;justify-content:space-between;align-items:center;">
+        <div style="margin-top:auto;padding-top:12px;border-top:1px solid #F1F3F5;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
           <div>
             <div style="font-size:0.72rem;color:var(--bb-muted);text-transform:uppercase;">Starting Rate</div>
             <strong style="color:var(--bb-green-text);font-size:1.08rem;"><?= format_currency($d['base_rate']) ?></strong>
           </div>
-          <a href="<?= BASE_URL ?>/transport/book.php?driver_id=<?= (int)$d['id'] ?>" class="btn btn-primary btn-sm">Request Driver &rarr;</a>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <?php if (!current_user() || ((int)current_user()['id'] !== (int)$d['user_id'] && current_user()['role'] !== 'admin')): ?>
+              <a href="<?= BASE_URL ?>/chat/start.php?driver_id=<?= (int)$d['id'] ?>" class="btn btn-secondary btn-sm">Message</a>
+            <?php endif; ?>
+            <a href="<?= BASE_URL ?>/transport/book.php?driver_id=<?= (int)$d['id'] ?>" class="btn btn-primary btn-sm">Request Driver &rarr;</a>
+          </div>
         </div>
       </div>
     <?php endforeach; ?>

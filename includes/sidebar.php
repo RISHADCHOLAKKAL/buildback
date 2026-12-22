@@ -76,6 +76,7 @@ if (!$isAdmin && !$isDriver) {
       <div class="bb-sidebar-section">Driver Workspace</div>
       <a href="<?= BASE_URL ?>/driver/dashboard.php" class="bb-sidebar-link <?= $sidebarActive === 'driver_dash' ? 'active' : '' ?>">Driver Dashboard</a>
       <a href="<?= BASE_URL ?>/driver/bookings.php" class="bb-sidebar-link <?= $sidebarActive === 'driver_bookings' ? 'active' : '' ?>">Bookings &amp; Payments</a>
+      <a href="<?= BASE_URL ?>/chat/inbox.php" class="bb-sidebar-link <?= $sidebarActive === 'chat' ? 'active' : '' ?>">Messages</a>
       <a href="<?= BASE_URL ?>/pages/reviews.php" class="bb-sidebar-link <?= $sidebarActive === 'reviews' ? 'active' : '' ?>">My Reviews &amp; Feedback</a>
       <a href="<?= BASE_URL ?>/driver/register_driver.php" class="bb-sidebar-link <?= $sidebarActive === 'driver_profile' ? 'active' : '' ?>">Vehicle &amp; License</a>
 
@@ -91,7 +92,8 @@ if (!$isAdmin && !$isDriver) {
       <a href="<?= BASE_URL ?>/seller/add_material.php" class="bb-sidebar-link <?= $sidebarActive === 'add_material' ? 'active' : '' ?>">+ Add Material</a>
       <a href="<?= BASE_URL ?>/seller/listings.php" class="bb-sidebar-link <?= $sidebarActive === 'my_listings' ? 'active' : '' ?>">My Listings</a>
       <a href="<?= BASE_URL ?>/buyer/transactions.php" class="bb-sidebar-link <?= $sidebarActive === 'transactions' ? 'active' : '' ?>">Sales &amp; Deals</a>
-      <a href="<?= BASE_URL ?>/pages/order_flow.php" class="bb-sidebar-link">4-Step Order Flow</a>
+      <a href="<?= BASE_URL ?>/pages/order_flow.php" class="bb-sidebar-link <?= $sidebarActive === 'order_flow' ? 'active' : '' ?>">Order Tracker</a>
+      <a href="<?= BASE_URL ?>/pages/reviews.php?view=received" class="bb-sidebar-link <?= $sidebarActive === 'reviews' ? 'active' : '' ?>">My Reviews &amp; Feedback</a>
 
       <div class="bb-sidebar-section">Seller Tools</div>
       <a href="<?= BASE_URL ?>/chat/inbox.php" class="bb-sidebar-link <?= $sidebarActive === 'chat' ? 'active' : '' ?>">Messages &amp; Offers</a>
@@ -114,7 +116,8 @@ if (!$isAdmin && !$isDriver) {
       <a href="<?= BASE_URL ?>/marketplace/favorites.php" class="bb-sidebar-link <?= $sidebarActive === 'favorites' ? 'active' : '' ?>">Saved &amp; Alerts</a>
       <a href="<?= BASE_URL ?>/marketplace/compare.php" class="bb-sidebar-link <?= $sidebarActive === 'compare' ? 'active' : '' ?>">Compare Materials</a>
       <a href="<?= BASE_URL ?>/buyer/transactions.php" class="bb-sidebar-link <?= $sidebarActive === 'transactions' ? 'active' : '' ?>">Deals &amp; Transactions</a>
-      <a href="<?= BASE_URL ?>/pages/order_flow.php" class="bb-sidebar-link">4-Step Order Flow</a>
+      <a href="<?= BASE_URL ?>/pages/order_flow.php" class="bb-sidebar-link <?= $sidebarActive === 'order_flow' ? 'active' : '' ?>">Order Tracker</a>
+      <a href="<?= BASE_URL ?>/pages/reviews.php?view=written" class="bb-sidebar-link <?= $sidebarActive === 'reviews' ? 'active' : '' ?>">Seller &amp; Driver Reviews</a>
 
       <div class="bb-sidebar-section">Buyer Tools</div>
       <a href="<?= BASE_URL ?>/chat/inbox.php" class="bb-sidebar-link <?= $sidebarActive === 'chat' ? 'active' : '' ?>">Messages &amp; Offers</a>

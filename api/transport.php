@@ -90,6 +90,9 @@ if ($action === 'change_driver') {
         );
     }
     if ($newDriverId !== null && (int)$newDrv['user_id'] !== $oldDriverUserId) {
+        if ((int)$newDrv['user_id'] !== (int)$booking['requester_id']) {
+            seed_transport_conversation_if_empty($bookingId, (int)$booking['requester_id'], (int)$newDrv['user_id']);
+        }
         create_notification(
             (int)$newDrv['user_id'],
             'transport_request',
@@ -110,25 +113,51 @@ if ($action === 'send_booking_message') {
     if ($msg === '') {
         json_response(['success' => false, 'message' => 'Message cannot be empty.'], 400);
     }
-    if (!$isRequester && !$isAssignedDriver && !$isTxBuyer && !$isLinkedParty) {
+    $isOpenRequestDriver = ($myDriverId && empty($booking['driver_id']) && $booking['status'] === 'Requested');
+    if (!$isRequester && !$isAssignedDriver && !$isTxBuyer && !$isLinkedParty && !$isOpenRequestDriver) {
         json_response(['success' => false, 'message' => 'Unauthorized to message on this booking.'], 403);
     }
 
-    $senderRole = $isAssignedDriver ? 'driver' : 'requester';
-    $pdo->prepare("INSERT INTO transport_offers (booking_id, offered_by, offered_role, fare_amount, message, status) VALUES (?, ?, ?, 0.00, ?, 'rejected')")
-        ->execute([$bookingId, $uid, $senderRole, $msg]);
+    if ($isAssignedDriver || $isOpenRequestDriver) {
+        $chatRequesterId = (int)$booking['requester_id'];
+        $chatDriverUserId = $uid;
+    } else {
+        if (empty($booking['driver_user_id'])) {
+            json_response(['success' => false, 'message' => 'No driver is assigned to this booking yet.'], 400);
+        }
+        $chatRequesterId = $isRequester ? (int)$booking['requester_id'] : $uid;
+        $chatDriverUserId = (int)$booking['driver_user_id'];
+    }
 
-    $notifyUser = $isAssignedDriver ? (int)$booking['requester_id'] : (int)($booking['driver_user_id'] ?? 0);
+    if ($chatRequesterId === $chatDriverUserId) {
+        json_response(['success' => false, 'message' => 'Cannot message yourself on this booking.'], 400);
+    }
+
+    $cStmt = $pdo->prepare("SELECT id FROM conversations WHERE conversation_type = 'transport' AND booking_id = ? AND buyer_id = ? AND seller_id = ? LIMIT 1");
+    $cStmt->execute([$bookingId, $chatRequesterId, $chatDriverUserId]);
+    $convId = (int)($cStmt->fetchColumn() ?: 0);
+
+    if ($convId <= 0) {
+        $pdo->prepare("INSERT INTO conversations (conversation_type, booking_id, buyer_id, seller_id) VALUES ('transport', ?, ?, ?)")
+            ->execute([$bookingId, $chatRequesterId, $chatDriverUserId]);
+        $convId = (int)$pdo->lastInsertId();
+    }
+
+    $pdo->prepare("INSERT INTO messages (conversation_id, sender_id, message_type, body) VALUES (?, ?, 'text', ?)")
+        ->execute([$convId, $uid, $msg]);
+    $pdo->prepare('UPDATE conversations SET last_message_at = NOW() WHERE id = ?')->execute([$convId]);
+
+    $notifyUser = ($uid === $chatDriverUserId) ? $chatRequesterId : $chatDriverUserId;
     if ($notifyUser > 0) {
         create_notification(
             $notifyUser,
-            'transport_message',
+            'new_message',
             'Message on ' . $booking['booking_code'],
             $user['full_name'] . ': ' . mb_substr($msg, 0, 120),
-            BASE_URL . '/transport/view.php?id=' . $bookingId . '#booking-chat'
+            BASE_URL . '/chat/inbox.php?conv_id=' . $convId
         );
     }
-    json_response(['success' => true, 'message' => 'Message sent!']);
+    json_response(['success' => true, 'message' => 'Message sent!', 'conv_id' => $convId]);
 }
 
 if ($action === 'send_fare_offer') {
@@ -137,26 +166,51 @@ if ($action === 'send_fare_offer') {
     if ($fare <= 0) {
         json_response(['success' => false, 'message' => 'Please enter a valid fare amount.'], 400);
     }
-    if (!$isRequester && !$myDriverId) {
+    if (!$isRequester && !$isTxBuyer && !$isLinkedParty && !$myDriverId) {
         json_response(['success' => false, 'message' => 'Unauthorized to negotiate this booking.'], 403);
     }
 
-    $offeredRole = $isRequester ? 'requester' : 'driver';
+    $priorCountStmt = $pdo->prepare('SELECT COUNT(*) FROM transport_offers WHERE booking_id = ? AND fare_amount > 0');
+    $priorCountStmt->execute([$bookingId]);
+    $hasPriorOffer = ((int)$priorCountStmt->fetchColumn() > 0);
+
+    $isRequesterSide = ($isRequester || $isTxBuyer || $isLinkedParty) && !$isAssignedDriver;
+    $offeredRole = $isRequesterSide ? 'requester' : 'driver';
     $pdo->prepare('INSERT INTO transport_offers (booking_id, offered_by, offered_role, fare_amount, message) VALUES (?, ?, ?, ?, ?)')
         ->execute([$bookingId, $uid, $offeredRole, $fare, $msg ?: null]);
+    $fareOfferId = (int)$pdo->lastInsertId();
+
+    $convId = 0;
+    if ($isRequesterSide) {
+        if (!empty($booking['driver_user_id'])) {
+            $chatReqId = $isRequester ? (int)$booking['requester_id'] : $uid;
+            $chatDrvUid = (int)$booking['driver_user_id'];
+            $msgType = $hasPriorOffer ? 'counteroffer' : 'offer';
+            $label = $hasPriorOffer ? 'Counter Fare Offer' : 'Proposed Transport Fare';
+            $offerBody = "{$label}: " . format_currency($fare) . ($msg !== '' ? " — {$msg}" : '');
+            $convId = post_transport_chat_event($bookingId, $chatReqId, $chatDrvUid, $uid, $msgType, $offerBody, $fareOfferId, true);
+        }
+    } else {
+        $chatReqId = (int)$booking['requester_id'];
+        $chatDrvUid = $uid;
+        $msgType = $hasPriorOffer ? 'counteroffer' : 'offer';
+        $label = $hasPriorOffer ? 'Counter Fare Offer' : 'Proposed Transport Fare';
+        $offerBody = "{$label}: " . format_currency($fare) . ($msg !== '' ? " — {$msg}" : '');
+        $convId = post_transport_chat_event($bookingId, $chatReqId, $chatDrvUid, $uid, $msgType, $offerBody, $fareOfferId, true);
+    }
 
     // If open booking and a driver makes an offer, notify requester
-    $notifyUser = $isRequester ? (int)$booking['driver_user_id'] : (int)$booking['requester_id'];
+    $notifyUser = $isRequesterSide ? (int)($booking['driver_user_id'] ?? 0) : (int)$booking['requester_id'];
     if ($notifyUser > 0) {
         create_notification(
             $notifyUser,
             'transport_fare_offer',
             'Transport Fare Proposal',
             $user['full_name'] . ' proposed a fare of ' . format_currency($fare) . ' for booking ' . $booking['booking_code'],
-            BASE_URL . '/transport/view.php?id=' . $bookingId
+            $convId > 0 ? (BASE_URL . '/chat/inbox.php?conv_id=' . $convId) : (BASE_URL . '/transport/view.php?id=' . $bookingId)
         );
     }
-    json_response(['success' => true, 'message' => 'Fare proposal sent.']);
+    json_response(['success' => true, 'message' => 'Fare proposal sent.', 'offer_id' => $fareOfferId, 'conv_id' => $convId]);
 }
 
 if ($action === 'accept_fare_offer') {
@@ -164,7 +218,7 @@ if ($action === 'accept_fare_offer') {
     $oStmt = $pdo->prepare('SELECT * FROM transport_offers WHERE id = ? AND booking_id = ? LIMIT 1');
     $oStmt->execute([$offerId, $bookingId]);
     $offer = $oStmt->fetch();
-    if (!$offer || (int)$offer['offered_by'] === $uid) {
+    if (!$offer || (int)$offer['offered_by'] === $uid || $offer['status'] !== 'pending') {
         json_response(['success' => false, 'message' => 'Cannot accept this fare offer.'], 400);
     }
 
@@ -182,12 +236,30 @@ if ($action === 'accept_fare_offer') {
             ->execute([$offer['fare_amount'], $assignDriverId, $bookingId]);
         $pdo->commit();
 
+        $resolvedDrvUid = (int)($booking['driver_user_id'] ?? 0);
+        if (!$resolvedDrvUid && $assignDriverId) {
+            $resolvedDrvUid = (int)($pdo->query('SELECT user_id FROM drivers WHERE id = ' . (int)$assignDriverId)->fetchColumn() ?: 0);
+        }
+        $convId = 0;
+        if ($resolvedDrvUid > 0 && (int)$booking['requester_id'] !== $resolvedDrvUid) {
+            $convId = post_transport_chat_event(
+                $bookingId,
+                (int)$booking['requester_id'],
+                $resolvedDrvUid,
+                $uid,
+                'system',
+                "Fare ACCEPTED by {$user['full_name']}! Agreed transport fare: " . format_currency($offer['fare_amount']) . " for booking {$booking['booking_code']}.",
+                $offerId,
+                true
+            );
+        }
+
         create_notification(
             (int)$offer['offered_by'],
             'transport_accepted',
             'Transport Fare Accepted!',
             'Agreed fare of ' . format_currency($offer['fare_amount']) . ' confirmed for ' . $booking['booking_code'],
-            BASE_URL . '/transport/view.php?id=' . $bookingId
+            $convId > 0 ? (BASE_URL . '/chat/inbox.php?conv_id=' . $convId) : (BASE_URL . '/transport/view.php?id=' . $bookingId)
         );
         json_response(['success' => true, 'message' => 'Fare accepted and booking confirmed!']);
     } catch (Throwable $e) {
@@ -206,19 +278,63 @@ if ($action === 'mark_delivery_paid') {
     $method = $_POST['payment_method'] ?? 'Cash';
     if (!in_array($method, ['Cash', 'UPI', 'Bank Transfer'], true)) $method = 'Cash';
     $ref = trim($_POST['payment_reference'] ?? '');
-    $pdo->prepare("UPDATE transport_bookings SET payment_method = ?, payment_status = 'marked_paid', payment_reference = ? WHERE id = ?")
-        ->execute([$method, $ref ?: null, $bookingId]);
+    $isCash = ($method === 'Cash');
+
+    if ($isCash) {
+        $pdo->prepare("UPDATE transport_bookings SET payment_method = ?, payment_status = 'marked_paid', payment_reference = ? WHERE id = ?")
+            ->execute([$method, $ref ?: null, $bookingId]);
+    } else {
+        $pdo->prepare("UPDATE transport_bookings SET payment_method = ?, payment_status = 'paid', payment_reference = ?, paid_at = NOW() WHERE id = ?")
+            ->execute([$method, $ref ?: null, $bookingId]);
+    }
 
     if (!empty($booking['driver_user_id'])) {
-        create_notification(
-            (int)$booking['driver_user_id'],
-            'delivery_payment_marked',
-            'Delivery Fare Marked Paid',
-            $user['full_name'] . ' marked ' . format_currency($booking['agreed_fare'] ?? $booking['proposed_fare']) . ' paid via ' . $method . ' for ' . $booking['booking_code'] . '. Please confirm receipt.',
-            BASE_URL . '/transport/view.php?id=' . $bookingId
-        );
+        $fareFormatted = format_currency($booking['agreed_fare'] ?? $booking['proposed_fare']);
+        if ($isCash) {
+            post_transport_chat_event(
+                $bookingId,
+                (int)$booking['requester_id'],
+                (int)$booking['driver_user_id'],
+                $uid,
+                'system',
+                "Delivery fare of {$fareFormatted} marked as paid in Cash" . ($ref !== '' ? " (Note: {$ref})" : '') . " by {$user['full_name']}. Please confirm receipt using the confirmation switch.",
+                null,
+                true
+            );
+            create_notification(
+                (int)$booking['driver_user_id'],
+                'delivery_payment_marked',
+                'Cash Fare Payment Marked',
+                $user['full_name'] . ' marked ' . $fareFormatted . ' paid in Cash for ' . $booking['booking_code'] . '. Please confirm receipt.',
+                BASE_URL . '/transport/view.php?id=' . $bookingId
+            );
+        } else {
+            post_transport_chat_event(
+                $bookingId,
+                (int)$booking['requester_id'],
+                (int)$booking['driver_user_id'],
+                $uid,
+                'system',
+                "Delivery fare of {$fareFormatted} paid via {$method}" . ($ref !== '' ? " (Ref: {$ref})" : '') . " by {$user['full_name']} — Automatically verified & marked Paid.",
+                null,
+                true
+            );
+            create_notification(
+                (int)$booking['driver_user_id'],
+                'delivery_payment_confirmed',
+                'Delivery Fare Paid (' . $method . ')',
+                $user['full_name'] . ' paid ' . $fareFormatted . ' via ' . $method . ' for ' . $booking['booking_code'] . '. Marked Paid automatically.',
+                BASE_URL . '/transport/view.php?id=' . $bookingId
+            );
+        }
     }
-    json_response(['success' => true, 'message' => 'Delivery payment marked via ' . $method . '. Waiting for driver confirmation.']);
+    json_response([
+        'success' => true,
+        'payment_status' => $isCash ? 'marked_paid' : 'paid',
+        'message' => $isCash
+            ? 'Cash payment recorded. Waiting for driver confirmation switch.'
+            : "Paid via {$method}! Automatically marked Paid for both you and the driver.",
+    ]);
 }
 
 if ($action === 'confirm_delivery_payment') {
@@ -229,6 +345,16 @@ if ($action === 'confirm_delivery_payment') {
         json_response(['success' => false, 'message' => 'Invalid booking status for payment confirmation.'], 400);
     }
     $pdo->prepare("UPDATE transport_bookings SET payment_status = 'paid', paid_at = NOW() WHERE id = ?")->execute([$bookingId]);
+    post_transport_chat_event(
+        $bookingId,
+        (int)$booking['requester_id'],
+        $uid,
+        $uid,
+        'system',
+        "Driver {$user['full_name']} confirmed receiving delivery fare of " . format_currency($booking['agreed_fare'] ?? $booking['proposed_fare']) . " for {$booking['booking_code']}.",
+        null,
+        true
+    );
     create_notification(
         (int)$booking['requester_id'],
         'delivery_payment_confirmed',
@@ -248,13 +374,27 @@ if ($action === 'update_booking_status') {
 
     if ($newStatus === 'Cancelled' && ($isRequester || $isAssignedDriver || $user['role'] === 'admin')) {
         $pdo->prepare("UPDATE transport_bookings SET status = 'Cancelled' WHERE id = ?")->execute([$bookingId]);
+        if (!empty($booking['driver_user_id'])) {
+            post_transport_chat_event(
+                $bookingId,
+                (int)$booking['requester_id'],
+                (int)$booking['driver_user_id'],
+                $uid,
+                'system',
+                "Booking {$booking['booking_code']} was cancelled by {$user['full_name']}.",
+                null,
+                true
+            );
+        }
         json_response(['success' => true, 'message' => 'Booking cancelled.']);
     }
 
     if ($user['role'] === 'driver' && $myDriverId) {
+        $wasUnassignedAccept = false;
         if ($newStatus === 'Accepted' && empty($booking['driver_id'])) {
             $pdo->prepare("UPDATE transport_bookings SET driver_id = ?, agreed_fare = COALESCE(agreed_fare, proposed_fare), status = 'Accepted' WHERE id = ?")
                 ->execute([$myDriverId, $bookingId]);
+            $wasUnassignedAccept = true;
         } elseif ($isAssignedDriver || (int)$booking['driver_id'] === (int)$myDriverId) {
             if ($newStatus === 'Delivered' && ($booking['payment_status'] ?? 'unpaid') !== 'paid') {
                 json_response(['success' => false, 'message' => 'Delivery payment must be confirmed as Paid before marking Delivered.'], 400);
@@ -298,6 +438,20 @@ if ($action === 'update_booking_status') {
         } else {
             json_response(['success' => false, 'message' => 'Booking assigned to another driver.'], 403);
         }
+
+        if ($wasUnassignedAccept) {
+            seed_transport_conversation_if_empty($bookingId, (int)$booking['requester_id'], $uid);
+        }
+        post_transport_chat_event(
+            $bookingId,
+            (int)$booking['requester_id'],
+            $uid,
+            $uid,
+            'system',
+            "Booking {$booking['booking_code']} status updated to {$newStatus} by {$user['full_name']}.",
+            null,
+            true
+        );
 
         create_notification(
             (int)$booking['requester_id'],
